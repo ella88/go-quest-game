@@ -32,7 +32,16 @@
       lang: '语言 / Language', sound: '声音', on: '开', off: '关', unlockAll: '解锁全部关卡（家长）', resetAll: '清除全部进度', confirmReset: '确定要清除所有进度吗？星星和金币都会清零哦。', close: '关闭',
       parentNote: '题目按《阶梯围棋基础训练》的体系编排：吃子 → 手筋 → 死活 → 对杀，从入门到 5 级。每道题都由内置的死活/吃子计算器验证，孩子下任何一步，电脑都会给出正确应对。',
       levelDone: '本关完成！', badgeGot: '已获得', thinking: '白棋在想…',
-      intro_capture: '白子有危险啦，想办法把带 △ 的白子吃掉！', intro_escape: '带 △ 的黑子有危险，快救救它！', intro_kill: '白棋想做两只眼，不要让它活！', intro_live: '黑棋要做出两只眼才能活哦！'
+      intro_capture: '白子有危险啦，想办法把带 △ 的白子吃掉！', intro_escape: '带 △ 的黑子有危险，快救救它！', intro_kill: '白棋想做两只眼，不要让它活！', intro_live: '黑棋要做出两只眼才能活哦！',
+      wrongBook: '错题合集', starAdd: '☆ 加入错题集', starOn: '⭐ 已在错题集',
+      autoStarred: '⭐ 已自动加入错题集', manualStarred: '⭐ 已收藏到错题集', unstarred: '已移出错题集',
+      autoStarOpt: '做错/看答案自动加入错题集',
+      practiceSeq: '🚀 顺序刷错题', practiceRand: '🎲 随机刷错题',
+      wFilterAll: '全部', wFilterTodo: '待攻克', wFilterDone: '已独立答对',
+      wCount: '共 {n} 题', wMistakes: '错 {n} 次', wManual: '⭐ 手动收藏', wClean: '✅ 独立答对 {n} 次',
+      wEmpty: '太棒了！错题合集还是空的～\n做错的题、看过答案的题，或者点击「☆ 加入错题集」的题都会自动收集在这里，方便反复练习！',
+      wGoMap: '🗺️ 去做题', wReviewTag: '📝 错题复习', wRoundDone: '🎉 这一轮错题刷完啦！',
+      wCleanWin: '💪 错题独立答对第 {n} 次！', wRemoveBtn: '✅ 移出错题集', wRemoved: '✅ 已从错题集移出！'
     },
     en: {
       appName: 'Go Kids Quest', start: 'Start!', cont: 'Continue', rand: 'Random Drill', map: 'Level Map', badges: 'My Badges', shop: 'Treasure Shop', settings: 'Parent Settings',
@@ -59,7 +68,16 @@
       lang: '语言 / Language', sound: 'Sound', on: 'On', off: 'Off', unlockAll: 'Unlock all levels (parent)', resetAll: 'Reset all progress', confirmReset: 'Really reset all progress? Stars and coins will be lost.', close: 'Close',
       parentNote: 'Puzzles follow the structure of the "Step-by-step Go Basic Training" series: capturing → tesuji → life & death → capture races, from beginner to 5 kyu. Every puzzle is verified by a built-in solver, so the computer answers correctly whatever your child plays.',
       levelDone: 'Level complete!', badgeGot: 'Earned', thinking: 'White is thinking…',
-      intro_capture: 'The white stones are in danger. Capture the △ stones!', intro_escape: 'The △ black stones are in danger. Save them!', intro_kill: 'White wants two eyes. Don\'t let it live!', intro_live: 'Black needs two eyes to live!'
+      intro_capture: 'The white stones are in danger. Capture the △ stones!', intro_escape: 'The △ black stones are in danger. Save them!', intro_kill: 'White wants two eyes. Don\'t let it live!', intro_live: 'Black needs two eyes to live!',
+      wrongBook: 'Wrong Book', starAdd: '☆ Star to review', starOn: '⭐ In Wrong Book',
+      autoStarred: '⭐ Auto-added to Wrong Book', manualStarred: '⭐ Added to Wrong Book', unstarred: 'Removed from Wrong Book',
+      autoStarOpt: 'Auto-star mistakes & viewed answers',
+      practiceSeq: '🚀 Practice in order', practiceRand: '🎲 Random review',
+      wFilterAll: 'All', wFilterTodo: 'Needs work', wFilterDone: 'Solved cleanly',
+      wCount: '{n} puzzles', wMistakes: 'Missed {n}x', wManual: '⭐ Starred', wClean: '✅ Clean {n}x',
+      wEmpty: 'Awesome! Your Wrong Book is empty.\nMissed puzzles, viewed answers, or any puzzle you star will show up here for repeat practice!',
+      wGoMap: '🗺️ Go to Levels', wReviewTag: '📝 Wrong Book', wRoundDone: '🎉 Finished this review round!',
+      wCleanWin: '💪 Solved cleanly {n}x!', wRemoveBtn: '✅ Remove from book', wRemoved: '✅ Removed from Wrong Book!'
     }
   };
   function t(k, v) {
@@ -73,10 +91,14 @@
   /* ================= save ================= */
   var SAVE_KEY = 'goKidsQuest.v1';
   var DEFAULT = { lang: 'zh', sound: true, stars: {}, coins: 0, coinsEarned: 0, streak: 0, bestStreak: 0, badges: {},
-    owned: { mascot: ['panda'], theme: ['wood'] }, mascot: 'panda', theme: 'wood', daily: { date: '', count: 0, claimed: false }, dailyDone: 0, unlockAll: false, bought: 0 };
+    owned: { mascot: ['panda'], theme: ['wood'] }, mascot: 'panda', theme: 'wood', daily: { date: '', count: 0, claimed: false }, dailyDone: 0, unlockAll: false, bought: 0,
+    wrongBook: {}, autoStar: true, wrongConquered: 0 };
   var save = (function () {
     var d = JSON.parse(JSON.stringify(DEFAULT));
     try { var s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) Object.keys(s).forEach(function (k) { d[k] = s[k]; }); } catch (e) { }
+    if (!d.wrongBook || typeof d.wrongBook !== 'object') d.wrongBook = {};
+    if (d.autoStar === undefined) d.autoStar = true;
+    if (!d.wrongConquered) d.wrongConquered = 0;
     return d;
   })();
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
@@ -92,8 +114,35 @@
     { id: 'life', emoji: '📕', zh: '死活专项 · 入门到5级', en: 'Life & Death · 10–5 kyu', dzh: '角部/边上一步、三步、扑杀与五步以上深度计算', den: 'Corner & side killing, living, throw-ins, 5+ move reading' }
   ];
   function bookOf(lv) { return lv.book || 'grade'; }
-  var ALL = [];
-  LEVELS.forEach(function (lv, li) { lv.problems.forEach(function (p, pi) { ALL.push({ li: li, pi: pi, p: p }); }); });
+  var ALL = [], BY_ID = {};
+  LEVELS.forEach(function (lv, li) { lv.problems.forEach(function (p, pi) { var it = { li: li, pi: pi, p: p }; ALL.push(it); BY_ID[p.id] = it; }); });
+  function isStarred(id) { return !!save.wrongBook[id]; }
+  function wrongItems(filter) {
+    var ids = Object.keys(save.wrongBook).filter(function (id) { return !!BY_ID[id]; });
+    ids.sort(function (a, b) { return (save.wrongBook[b].at || 0) - (save.wrongBook[a].at || 0); });
+    if (filter === 'todo') ids = ids.filter(function (id) { return !(save.wrongBook[id].clean > 0); });
+    else if (filter === 'done') ids = ids.filter(function (id) { return save.wrongBook[id].clean > 0; });
+    return ids.map(function (id) { return { id: id, info: save.wrongBook[id], ref: BY_ID[id] }; });
+  }
+  function wrongCount() { return Object.keys(save.wrongBook).filter(function (id) { return !!BY_ID[id]; }).length; }
+  function addWrong(id, isMistake) {
+    var existed = !!save.wrongBook[id];
+    var e = save.wrongBook[id] || { wrong: 0, clean: 0, at: 0 };
+    if (isMistake) { e.wrong = (e.wrong || 0) + 1; e.clean = 0; }
+    e.at = Date.now();
+    save.wrongBook[id] = e;
+    persist(); updateTop();
+    return !existed;
+  }
+  function removeWrong(id) {
+    if (!save.wrongBook[id]) return;
+    delete save.wrongBook[id];
+    persist(); updateTop();
+  }
+  function toggleStar(id) {
+    if (isStarred(id)) { removeWrong(id); toast(t('unstarred')); return false; }
+    addWrong(id, false); toast(t('manualStarred')); return true;
+  }
   function totalStars() { var s = 0; Object.keys(save.stars).forEach(function (k) { s += save.stars[k]; }); return s; }
   function solvedCount(filter) { return ALL.filter(function (x) { return save.stars[x.p.id] > 0 && (!filter || filter(x.p)); }).length; }
   function levelSolved(li) { return LEVELS[li].problems.filter(function (p) { return save.stars[p.id] > 0; }).length; }
@@ -168,7 +217,8 @@
     { id: 'daily1', ic: '📅', zh: '每日打卡', en: 'Daily Hero', dzh: '完成一次今日任务', den: 'Finish a daily quest', ok: function () { return save.dailyDone >= 1; } },
     { id: 'daily7', ic: '🗓️', zh: '坚持一周', en: 'One Week', dzh: '完成 7 次今日任务', den: 'Finish 7 daily quests', ok: function () { return save.dailyDone >= 7; } },
     { id: 'rich', ic: '💰', zh: '小富翁', en: 'Rich Kid', dzh: '累计赚到 300 金币', den: 'Earn 300 coins in total', ok: function () { return save.coinsEarned >= 300; } },
-    { id: 'shopper', ic: '🛍️', zh: '购物达人', en: 'Shopper', dzh: '在商店买一件宝物', den: 'Buy something in the shop', ok: function () { return save.bought >= 1; } }
+    { id: 'shopper', ic: '🛍️', zh: '购物达人', en: 'Shopper', dzh: '在商店买一件宝物', den: 'Buy something in the shop', ok: function () { return save.bought >= 1; } },
+    { id: 'wrong5', ic: '📝', zh: '错题克星', en: 'Mistake Buster', dzh: '独立攻克 5 次错题集里的题', den: 'Solve 5 Wrong Book puzzles cleanly', ok: function () { return save.wrongConquered >= 5; } }
   ];
   LEVELS.forEach(function (lv, li) {
     BADGES.push({ id: 'lv_' + lv.id, ic: lv.emoji, zh: lv.name.zh + ' 毕业', en: lv.name.en + ' graduate',
@@ -249,6 +299,12 @@
     $('#statRank').textContent = r.icon + ' ' + L(r);
     $('#appName').textContent = t('appName');
     $('#langBtn').textContent = save.lang === 'zh' ? 'EN' : '中';
+    var wb = $('#wrongBadge');
+    if (wb) {
+      var wc = wrongCount();
+      wb.textContent = wc;
+      wb.classList.toggle('hidden', wc === 0);
+    }
     document.body.setAttribute('data-theme', save.theme);
     document.documentElement.lang = save.lang === 'zh' ? 'zh' : 'en';
   }
@@ -262,6 +318,7 @@
     updateTop();
     if (name === 'home') renderHome();
     else if (name === 'map') renderMap();
+    else if (name === 'wrong') renderWrong();
     else if (name === 'level') renderLevel(arg);
     else if (name === 'badges') renderBadges();
     else if (name === 'shop') renderShop();
@@ -283,7 +340,8 @@
       '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px">' +
       '<button class="btn big" id="bStart">🚀 ' + t('start') + '</button>' +
       (firstUnsolved() && solvedCount() ? '<button class="btn big mint" id="bCont">▶️ ' + t('cont') + '</button>' : '') +
-      '<button class="btn big sky" id="bRand">🎲 ' + t('rand') + '</button></div></div>' +
+      '<button class="btn big sky" id="bRand">🎲 ' + t('rand') + '</button>' +
+      '<button class="btn big sun" id="bWrong">📝 ' + t('wrongBook') + (wrongCount() ? ' (' + wrongCount() + ')' : '') + '</button></div></div>' +
       '<div class="side-cards">' +
       '<div class="card rank-card"><div class="rank-row"><div class="rank-icon">' + r.icon + '</div><div style="flex:1"><h3>' + L(r) + '</h3>' +
       '<div>' + (nr ? t('nextRank', { n: nr.min - s, name: L(nr) }) : t('maxRank')) + '</div><div class="progress"><div style="width:' + pct + '%"></div></div></div></div></div>' +
@@ -295,6 +353,7 @@
     $('#bStart').onclick = function () { sfx('tap'); go('map'); };
     var bc = $('#bCont'); if (bc) bc.onclick = function () { var x = firstUnsolved(); if (x) startProblem(x.li, x.pi); };
     $('#bRand').onclick = function () { sfx('tap'); startRandom(null); };
+    $('#bWrong').onclick = function () { sfx('tap'); go('wrong'); };
   }
 
   function startRandom(bookId) {
@@ -355,12 +414,68 @@
       '<span class="pill">⭐ ' + levelStars(li) + ' / ' + lv.problems.length * 3 + '</span></div>' +
       '<div class="tiles">' + lv.problems.map(function (p, pi) {
         var st = save.stars[p.id] || 0;
-        return '<div class="tile ' + (st ? 'done' : '') + '" data-pi="' + pi + '"><div class="num">' + (pi + 1) + '</div><div class="cat">' + CAT_ICON[p.cat] + ' ' + t('cat_' + p.cat) + '</div>' +
+        return '<div class="tile ' + (st ? 'done' : '') + '" data-pi="' + pi + '">' + (isStarred(p.id) ? '<span class="pin" title="Wrong Book">⭐</span>' : '') +
+          '<div class="num">' + (pi + 1) + '</div><div class="cat">' + CAT_ICON[p.cat] + ' ' + t('cat_' + p.cat) + '</div>' +
           '<div class="ttl">' + L(p.title) + '</div><div class="st">' + starStr(st) + '</div></div>';
       }).join('') + '</div>';
     $('#bBack').onclick = function () { go('map'); };
     Array.prototype.forEach.call(screen.querySelectorAll('.tile'), function (el) {
       el.onclick = function () { sfx('tap'); startProblem(li, +el.getAttribute('data-pi')); };
+    });
+  }
+
+  var wrongFilter = 'all';
+  function startWrongReview(ids, idx) {
+    if (!ids.length) return;
+    var ref = BY_ID[ids[idx]];
+    if (!ref) return;
+    startProblem(ref.li, ref.pi, { list: ids.slice(), idx: idx });
+  }
+
+  function renderWrong() {
+    var allW = wrongItems('all'), todoW = wrongItems('todo'), doneW = wrongItems('done');
+    var list = wrongFilter === 'todo' ? todoW : (wrongFilter === 'done' ? doneW : allW);
+    var head = '<div class="header-row"><h2>📝 ' + t('wrongBook') + '</h2><span class="pill">' + t('wCount', { n: allW.length }) + '</span></div>';
+    if (!allW.length) {
+      screen.innerHTML = head + '<div class="card empty-box"><div class="ic">' + mascotE() + '</div><p>' + t('wEmpty').replace(/\n/g, '<br>') + '</p><button class="btn big mint" id="wGoMap">' + t('wGoMap') + '</button></div>';
+      $('#wGoMap').onclick = function () { sfx('tap'); go('map'); };
+      return;
+    }
+    var tabs = '<div class="book-tabs">' +
+      '<button class="book-tab ' + (wrongFilter === 'all' ? 'on' : '') + '" data-wf="all">' + t('wFilterAll') + ' (' + allW.length + ')</button>' +
+      '<button class="book-tab ' + (wrongFilter === 'todo' ? 'on' : '') + '" data-wf="todo">' + t('wFilterTodo') + ' (' + todoW.length + ')</button>' +
+      '<button class="book-tab ' + (wrongFilter === 'done' ? 'on' : '') + '" data-wf="done">' + t('wFilterDone') + ' (' + doneW.length + ')</button></div>';
+    var bar = '<div class="wrong-bar">' +
+      '<button class="btn mint" id="wSeq"' + (list.length ? '' : ' disabled') + '>' + t('practiceSeq') + '</button>' +
+      '<button class="btn sky" id="wRand"' + (list.length ? '' : ' disabled') + '>' + t('practiceRand') + '</button></div>';
+    var cards = '<div class="wrong-grid">' + list.map(function (it, idx) {
+      var lv = LEVELS[it.ref.li], p = it.ref.p, info = it.info, st = save.stars[p.id] || 0;
+      return '<div class="wrong-card" data-wi="' + idx + '">' +
+        '<button class="wc-del" data-del="' + p.id + '" title="' + t('wRemoveBtn') + '">✕</button>' +
+        '<div class="wc-top"><span>' + lv.emoji + ' ' + L(lv.rank) + ' · ' + L(lv.name) + '</span></div>' +
+        '<div class="wc-title">' + CAT_ICON[p.cat] + ' ' + L(p.title) + '</div>' +
+        '<div class="wc-meta">' +
+        (info.wrong > 0 ? '<span class="pill red">' + t('wMistakes', { n: info.wrong }) + '</span>' : '<span class="pill">' + t('wManual') + '</span>') +
+        (info.clean > 0 ? '<span class="pill green">' + t('wClean', { n: info.clean }) + '</span>' : '') +
+        (st ? '<span class="pill blue">' + starStr(st) + '</span>' : '') + '</div></div>';
+    }).join('') + '</div>';
+    screen.innerHTML = head + tabs + bar + (list.length ? cards : '<div class="card empty-box"><div class="ic">✨</div><p>' + t('wFilterAll') + ': ' + allW.length + '</p></div>');
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-wf]'), function (el) {
+      el.onclick = function () { wrongFilter = el.getAttribute('data-wf'); sfx('tap'); renderWrong(); };
+    });
+    var ids = list.map(function (it) { return it.id; });
+    $('#wSeq').onclick = function () { sfx('tap'); startWrongReview(ids, 0); };
+    $('#wRand').onclick = function () {
+      sfx('tap');
+      var sh = ids.slice();
+      for (var i = sh.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = sh[i]; sh[i] = sh[j]; sh[j] = tmp; }
+      startWrongReview(sh, 0);
+    };
+    Array.prototype.forEach.call(screen.querySelectorAll('.wrong-card'), function (el) {
+      el.onclick = function () { sfx('tap'); startWrongReview(ids, +el.getAttribute('data-wi')); };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-del]'), function (el) {
+      el.onclick = function (e) { e.stopPropagation(); sfx('tap'); removeWrong(el.getAttribute('data-del')); toast(t('unstarred')); renderWrong(); };
     });
   }
 
@@ -405,11 +520,13 @@
     screen.innerHTML = '<div class="card" style="max-width:640px;margin:0 auto"><h2>⚙️ ' + t('settings') + '</h2>' +
       '<div class="settings-row"><span>' + t('lang') + '</span><span><button class="btn small sky" data-lang="zh">中文</button> <button class="btn small sky" data-lang="en">English</button></span></div>' +
       '<div class="settings-row"><span>' + t('sound') + '</span><button class="btn small ' + (save.sound ? 'mint' : 'gray') + '" id="sSound">' + (save.sound ? t('on') : t('off')) + '</button></div>' +
+      '<div class="settings-row"><span>' + t('autoStarOpt') + '</span><button class="btn small ' + (save.autoStar ? 'mint' : 'gray') + '" id="sAutoStar">' + (save.autoStar ? t('on') : t('off')) + '</button></div>' +
       '<div class="settings-row"><span>' + t('unlockAll') + '</span><button class="btn small ' + (save.unlockAll ? 'mint' : 'gray') + '" id="sUnlock">' + (save.unlockAll ? t('on') : t('off')) + '</button></div>' +
       '<div class="settings-row"><span>' + t('resetAll') + '</span><button class="btn small" id="sReset">🗑️</button></div>' +
       '<p style="line-height:1.7;font-size:15px;color:#6b5a52">' + t('parentNote') + '</p></div>';
     Array.prototype.forEach.call(screen.querySelectorAll('[data-lang]'), function (el) { el.onclick = function () { save.lang = el.getAttribute('data-lang'); persist(); go('settings'); }; });
     $('#sSound').onclick = function () { save.sound = !save.sound; persist(); go('settings'); };
+    $('#sAutoStar').onclick = function () { save.autoStar = !save.autoStar; persist(); go('settings'); };
     $('#sUnlock').onclick = function () { save.unlockAll = !save.unlockAll; persist(); go('settings'); };
     $('#sReset').onclick = function () {
       if (confirm(t('confirmReset'))) { var lang = save.lang; save = JSON.parse(JSON.stringify(DEFAULT)); save.lang = lang; persist(); go('home'); }
@@ -420,15 +537,31 @@
   var G = null;
   var U = 10, PAD = 7;
 
-  function startProblem(li, pi) {
+  function startProblem(li, pi, review) {
     var prob = LEVELS[li].problems[pi];
     var ctx = GC.parseProblem(prob);
     G = { li: li, pi: pi, prob: prob, ctx: ctx, solver: new GC.Solver(ctx), pos: ctx.start, depth: ctx.plies, hist: [],
-      mistakes: 0, hint: false, saw: false, state: 'play', last: -1, hintP: -1, fresh: -1, gone: [], mood: '', msg: t('intro_' + prob.goal) };
+      mistakes: 0, hint: false, saw: false, autoMarked: false, review: review || null, state: 'play', last: -1, hintP: -1, fresh: -1, gone: [], mood: '', msg: t('intro_' + prob.goal) };
     current = 'play';
     updateTop();
     renderPlay();
     window.scrollTo(0, 0);
+  }
+
+  function updateStarBtn() {
+    var b = $('#bStar');
+    if (!b || !G) return;
+    var on = isStarred(G.prob.id);
+    b.className = 'star-btn' + (on ? ' on' : '');
+    b.textContent = on ? t('starOn') : t('starAdd');
+  }
+
+  function autoMarkWrong() {
+    if (!G || !save.autoStar || G.autoMarked) return;
+    G.autoMarked = true;
+    var added = addWrong(G.prob.id, true);
+    updateStarBtn();
+    if (added) toast(t('autoStarred'));
   }
 
   function maxStarsNow() {
@@ -442,9 +575,13 @@
 
   function renderPlay() {
     var p = G.prob, lv = LEVELS[G.li];
+    var hdrTitle = G.review
+      ? (t('wReviewTag') + ' ' + (G.review.idx + 1) + ' / ' + G.review.list.length + ' · ' + L(p.title))
+      : (lv.emoji + ' ' + L(lv.rank) + ' · ' + (G.pi + 1) + ' / ' + lv.problems.length + '  ' + L(p.title));
     screen.innerHTML =
       '<div class="header-row"><button class="btn small gray" id="bBack">' + t('back') + '</button>' +
-      '<h2>' + lv.emoji + ' ' + L(lv.rank) + ' · ' + (G.pi + 1) + ' / ' + lv.problems.length + '  ' + L(p.title) + '</h2></div>' +
+      '<h2>' + hdrTitle + '</h2>' +
+      '<button class="star-btn" id="bStar"></button></div>' +
       '<div class="play"><div class="board-wrap" id="boardWrap"></div>' +
       '<div class="panel">' +
       '<div class="card goal-card"><div class="goal">' + goalText(p) + '</div><div class="meta">' +
@@ -454,18 +591,26 @@
       (save.stars[p.id] ? '<span class="pill green">' + starStr(save.stars[p.id]) + '</span>' : '') + '</div></div>' +
       '<div class="mascot-row"><div class="mascot" id="mascot">' + mascotE() + '</div><div class="bubble" id="bubble"></div></div>' +
       '<div class="controls" id="controls"></div>' +
-      '<div class="nav-row"><button class="btn small gray" id="bPrev">⬅️</button><button class="btn small gray" id="bMap">' + t('toMap') + '</button><button class="btn small gray" id="bNext">➡️</button></div>' +
+      '<div class="nav-row"><button class="btn small gray" id="bPrev">⬅️</button><button class="btn small gray" id="bMap">' + (G.review ? '📝 ' + t('wrongBook') : t('toMap')) + '</button><button class="btn small gray" id="bNext">➡️</button></div>' +
       '</div></div>';
-    $('#bBack').onclick = function () { go('level', G.li); };
-    $('#bMap').onclick = function () { go('map'); };
+    $('#bBack').onclick = function () { if (G.review) go('wrong'); else go('level', G.li); };
+    $('#bMap').onclick = function () { if (G.review) go('wrong'); else go('map'); };
     $('#bPrev').onclick = function () { navProblem(-1); };
     $('#bNext').onclick = function () { navProblem(1); };
+    $('#bStar').onclick = function () { sfx('tap'); toggleStar(G.prob.id); updateStarBtn(); };
+    updateStarBtn();
     drawBoard();
     say(G.msg, '');
     drawControls();
   }
 
   function navProblem(d) {
+    if (G.review) {
+      var ni = G.review.idx + d;
+      if (ni >= 0 && ni < G.review.list.length) startWrongReview(G.review.list, ni);
+      else if (d > 0) { toast(t('wRoundDone')); go('wrong'); }
+      return;
+    }
     var idx = -1;
     ALL.forEach(function (x, i) { if (x.li === G.li && x.pi === G.pi) idx = i; });
     var n = ALL[idx + d];
@@ -612,6 +757,7 @@
     } else {
       G.mistakes++;
       save.streak = 0; persist(); updateTop();
+      autoMarkWrong();
       drawControls();
       var prefer = {};
       solver.kidWinningMoves(before.pos, before.depth, true).forEach(function (q) { prefer[q] = 1; });
@@ -653,6 +799,7 @@
   function showAnswer() {
     if (G.state === 'busy' || G.state === 'demo' || G.state === 'solved') return;
     G.saw = true;
+    autoMarkWrong();
     G.hist = [];
     restore({ pos: G.ctx.start, depth: G.ctx.plies, last: -1 });
     var sol = G.solver.solutionLine(G.ctx.start, G.ctx.plies);
@@ -691,6 +838,12 @@
     } else save.streak = 0;
     var dl = daily(); dl.count++;
     if (dl.count >= DAILY_GOAL && !dl.claimed) { dl.claimed = true; save.dailyDone++; coins += 20; lines.push(t('chestOpen', { n: 20 })); }
+    var inWrong = isStarred(p.id);
+    if (inWrong && firstTry) {
+      save.wrongBook[p.id].clean = (save.wrongBook[p.id].clean || 0) + 1;
+      save.wrongConquered = (save.wrongConquered || 0) + 1;
+      lines.push(t('wCleanWin', { n: save.wrongBook[p.id].clean }));
+    }
     save.coins += coins; save.coinsEarned += coins;
     var nb = checkBadges();
     persist(); updateTop();
@@ -707,10 +860,19 @@
       lines.map(function (l) { return '<div class="reward-line">' + l + '</div>'; }).join('') +
       (levelDone ? '<div class="reward-line">🏁 ' + L(lv.name) + ' ' + t('levelDone') + '</div>' : '') +
       nb.map(function (b) { return '<div class="reward-line">' + t('newBadge') + b.ic + ' ' + (save.lang === 'zh' ? b.zh : b.en) + '</div>'; }).join('') +
-      '<div class="modal-actions"><button class="btn gray" id="mAgain">' + t('again') + '</button><button class="btn mint big" id="mNext">' + t('next') + '</button></div>');
-    $('#mAgain').onclick = function () { closeModal(); startProblem(G.li, G.pi); };
+      '<div class="modal-actions"><button class="btn gray" id="mAgain">' + t('again') + '</button>' +
+      (inWrong && firstTry ? '<button class="btn sun" id="mRemWrong">' + t('wRemoveBtn') + '</button>' : '') +
+      '<button class="btn mint big" id="mNext">' + t('next') + '</button></div>');
+    $('#mAgain').onclick = function () { closeModal(); startProblem(G.li, G.pi, G.review); };
+    var mrw = $('#mRemWrong');
+    if (mrw) mrw.onclick = function () { sfx('tap'); removeWrong(p.id); updateStarBtn(); mrw.disabled = true; mrw.textContent = t('wRemoved'); toast(t('wRemoved')); };
     $('#mNext').onclick = function () {
       closeModal();
+      if (G.review) {
+        if (G.review.idx + 1 < G.review.list.length) startWrongReview(G.review.list, G.review.idx + 1);
+        else { toast(t('wRoundDone')); go('wrong'); }
+        return;
+      }
       var idx = -1; ALL.forEach(function (x, i) { if (x.li === G.li && x.pi === G.pi) idx = i; });
       var n = ALL[idx + 1];
       if (n && levelUnlocked(n.li)) startProblem(n.li, n.pi); else go('map');

@@ -207,3 +207,24 @@ h1, h2, h3 { margin: .2em 0 .4em; }
 .book-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .book-hdr h3 { margin: 0; font-size: 20px; }
 .book-sub { font-size: 13px; color: #7a665d; margin-top: 2px; }
+
+/* ---------- wrong book / star ---------- */
+.nav-rel { position: relative; }
+.nav-badge { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
+.star-btn { background: #fff; color: #7a665d; font-size: 15px; font-weight: 800; padding: 8px 14px; border-radius: 999px; box-shadow: 0 3px 0 rgba(0,0,0,.1); white-space: nowrap; transition: transform .08s; }
+.star-btn.on { background: var(--sun); color: #6b4a00; box-shadow: 0 3px 0 #d9a414; }
+.star-btn:active { transform: translateY(2px); }
+.tile { position: relative; }
+.tile .pin { position: absolute; top: 6px; right: 7px; font-size: 14px; }
+.wrong-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.wrong-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.wrong-card { position: relative; background: #fff; border-radius: 20px; padding: 14px; box-shadow: var(--shadow); cursor: pointer; transition: transform .12s; display: flex; flex-direction: column; gap: 6px; }
+.wrong-card:hover { transform: translateY(-2px); }
+.wrong-card .wc-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; color: #8a776e; padding-right: 26px; }
+.wrong-card .wc-title { font-size: 17px; font-weight: 900; color: var(--text); }
+.wrong-card .wc-meta { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; margin-top: 2px; }
+.wrong-card .wc-del { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; border-radius: 50%; background: #f3ece7; color: #8a776e; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.wrong-card .wc-del:hover { background: #ffe4e4; color: #c53030; }
+.empty-box { text-align: center; padding: 40px 20px; }
+.empty-box .ic { font-size: 72px; }
+.empty-box p { font-size: 17px; color: #6b5a52; max-width: 440px; margin: 10px auto 18px; line-height: 1.6; }
