@@ -41,7 +41,15 @@
       wCount: '共 {n} 题', wMistakes: '错 {n} 次', wManual: '⭐ 手动收藏', wClean: '✅ 独立答对 {n} 次',
       wEmpty: '太棒了！错题合集还是空的～\n做错的题、看过答案的题，或者点击「☆ 加入错题集」的题都会自动收集在这里，方便反复练习！',
       wGoMap: '🗺️ 去做题', wReviewTag: '📝 错题复习', wRoundDone: '🎉 这一轮错题刷完啦！',
-      wCleanWin: '💪 错题独立答对第 {n} 次！', wRemoveBtn: '✅ 移出错题集', wRemoved: '✅ 已从错题集移出！'
+      wCleanWin: '💪 错题独立答对第 {n} 次！', wRemoveBtn: '✅ 移出错题集', wRemoved: '✅ 已从错题集移出！',
+      storageStatus: '自动保存状态', storageOk: '✅ 正常（本地 + IndexedDB 双重备份）', storageWarn: '⚠️ 浏览器禁止了本地存储（可能是无痕模式或拦截了 Cookie），刷新后进度会丢失！请改用普通 Safari/Chrome 窗口，或在设置里导出进度码。',
+      storageBadShort: '⚠️ 存储受限（无痕模式 / Cookie 被禁）',
+      backupRow: '备份 / 跨设备同步进度', exportFile: '📤 导出文件', importFile: '📥 导入文件', copyCode: '📋 复制进度码', pasteCode: '🔑 粘贴进度码',
+      codeCopied: '✅ 进度码已复制！可以发到另一台设备粘贴恢复。',
+      codeModalCopy: '复制下面的进度码保存，或发到 iPad/手机上恢复：',
+      codeModalPaste: '粘贴之前备份的进度码（GOQUEST1:... 或 JSON）：',
+      restoreBtn: '✅ 恢复进度', restoredOk: '🎉 进度已恢复！', restoreFail: '❌ 进度码格式不对，请检查有没有复制完整。',
+      autoRestored: '♻️ 已从本地双重备份自动恢复进度！', gotIt: '知道了'
     },
     en: {
       appName: 'Go Kids Quest', start: 'Start!', cont: 'Continue', rand: 'Random Drill', map: 'Level Map', badges: 'My Badges', shop: 'Treasure Shop', settings: 'Parent Settings',
@@ -77,7 +85,15 @@
       wCount: '{n} puzzles', wMistakes: 'Missed {n}x', wManual: '⭐ Starred', wClean: '✅ Clean {n}x',
       wEmpty: 'Awesome! Your Wrong Book is empty.\nMissed puzzles, viewed answers, or any puzzle you star will show up here for repeat practice!',
       wGoMap: '🗺️ Go to Levels', wReviewTag: '📝 Wrong Book', wRoundDone: '🎉 Finished this review round!',
-      wCleanWin: '💪 Solved cleanly {n}x!', wRemoveBtn: '✅ Remove from book', wRemoved: '✅ Removed from Wrong Book!'
+      wCleanWin: '💪 Solved cleanly {n}x!', wRemoveBtn: '✅ Remove from book', wRemoved: '✅ Removed from Wrong Book!',
+      storageStatus: 'Auto-save status', storageOk: '✅ Working (localStorage + IndexedDB backup)', storageWarn: '⚠️ Your browser is blocking local storage (Private/Incognito mode or cookies disabled). Progress won\'t survive refresh! Open in normal Safari/Chrome or export a backup code in Settings.',
+      storageBadShort: '⚠️ Blocked (Private mode / cookies off)',
+      backupRow: 'Backup / Transfer progress', exportFile: '📤 Export file', importFile: '📥 Import file', copyCode: '📋 Copy code', pasteCode: '🔑 Paste code',
+      codeCopied: '✅ Backup code copied! Paste it on any device to restore.',
+      codeModalCopy: 'Copy this backup code to save or transfer to another device:',
+      codeModalPaste: 'Paste your backup code (GOQUEST1:... or JSON):',
+      restoreBtn: '✅ Restore', restoredOk: '🎉 Progress restored!', restoreFail: '❌ Invalid backup code or file. Please check you copied all of it.',
+      autoRestored: '♻️ Progress auto-restored from IndexedDB backup!', gotIt: 'Got it'
     }
   };
   function t(k, v) {
@@ -92,16 +108,95 @@
   var SAVE_KEY = 'goKidsQuest.v1';
   var DEFAULT = { lang: 'zh', sound: true, stars: {}, coins: 0, coinsEarned: 0, streak: 0, bestStreak: 0, badges: {},
     owned: { mascot: ['panda'], theme: ['wood'] }, mascot: 'panda', theme: 'wood', daily: { date: '', count: 0, claimed: false }, dailyDone: 0, unlockAll: false, bought: 0,
-    wrongBook: {}, autoStar: true, wrongConquered: 0 };
-  var save = (function () {
+    wrongBook: {}, autoStar: true, wrongConquered: 0, updatedAt: 0 };
+  function normalizeSave(s) {
     var d = JSON.parse(JSON.stringify(DEFAULT));
-    try { var s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) Object.keys(s).forEach(function (k) { d[k] = s[k]; }); } catch (e) { }
+    if (s && typeof s === 'object') Object.keys(s).forEach(function (k) { if (s[k] !== undefined) d[k] = s[k]; });
+    if (!d.stars || typeof d.stars !== 'object') d.stars = {};
+    if (!d.badges || typeof d.badges !== 'object') d.badges = {};
+    if (!d.owned || typeof d.owned !== 'object') d.owned = { mascot: ['panda'], theme: ['wood'] };
+    if (!Array.isArray(d.owned.mascot) || !d.owned.mascot.length) d.owned.mascot = ['panda'];
+    if (!Array.isArray(d.owned.theme) || !d.owned.theme.length) d.owned.theme = ['wood'];
+    if (!d.daily || typeof d.daily !== 'object') d.daily = { date: '', count: 0, claimed: false };
     if (!d.wrongBook || typeof d.wrongBook !== 'object') d.wrongBook = {};
     if (d.autoStar === undefined) d.autoStar = true;
     if (!d.wrongConquered) d.wrongConquered = 0;
     return d;
+  }
+  function hasProgress(s) {
+    if (!s) return false;
+    return (s.coinsEarned > 0) || (s.stars && Object.keys(s.stars).length > 0) || (s.wrongBook && Object.keys(s.wrongBook).length > 0);
+  }
+  var lsOk = (function () {
+    try {
+      var k = 'goKidsQuest.probe';
+      localStorage.setItem(k, '1');
+      var ok = localStorage.getItem(k) === '1';
+      localStorage.removeItem(k);
+      return ok;
+    } catch (e) { return false; }
   })();
-  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
+  var hadLocalSave = false;
+  var save = (function () {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) { hadLocalSave = true; return normalizeSave(JSON.parse(raw)); }
+    } catch (e) { lsOk = false; }
+    return normalizeSave(null);
+  })();
+  var idbOk = false;
+  function idbOpen(cb) {
+    try {
+      if (!window.indexedDB) return;
+      var req = indexedDB.open('goKidsQuestDB', 1);
+      req.onupgradeneeded = function () { if (!req.result.objectStoreNames.contains('kv')) req.result.createObjectStore('kv'); };
+      req.onsuccess = function () { idbOk = true; cb(req.result); };
+      req.onerror = function () { idbOk = false; };
+    } catch (e) { idbOk = false; }
+  }
+  function idbWrite(data) {
+    idbOpen(function (db) {
+      try { var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(data, 'save'); } catch (e) { }
+    });
+  }
+  function idbRead(cb) {
+    idbOpen(function (db) {
+      try {
+        var tx = db.transaction('kv', 'readonly'), r = tx.objectStore('kv').get('save');
+        r.onsuccess = function () { cb(r.result || null); };
+      } catch (e) { }
+    });
+  }
+  var warnDismissed = false;
+  function updateStorageWarn() {
+    var el = $('#storageWarn'); if (!el) return;
+    if (lsOk || warnDismissed) { el.classList.add('hidden'); return; }
+    el.innerHTML = '<span>' + t('storageWarn') + '</span><button id="dismissWarn">' + t('gotIt') + '</button>';
+    el.classList.remove('hidden');
+    var b = $('#dismissWarn'); if (b) b.onclick = function () { warnDismissed = true; el.classList.add('hidden'); };
+  }
+  function persist() {
+    save.updatedAt = Date.now();
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      lsOk = true;
+    } catch (e) {
+      lsOk = false;
+      updateStorageWarn();
+    }
+    idbWrite(JSON.parse(JSON.stringify(save)));
+  }
+  function encodeBackup(obj) {
+    return 'GOQUEST1:' + btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+  }
+  function decodeBackup(text) {
+    var str = (text || '').trim();
+    if (!str) return null;
+    if (str.indexOf('GOQUEST1:') === 0) str = decodeURIComponent(escape(atob(str.slice(9).trim())));
+    var obj = JSON.parse(str);
+    if (!obj || typeof obj !== 'object' || (!obj.stars && !obj.wrongBook && obj.coins === undefined)) return null;
+    return normalizeSave(obj);
+  }
   function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function daily() { if (save.daily.date !== today()) save.daily = { date: today(), count: 0, claimed: false }; return save.daily; }
   var DAILY_GOAL = 5;
@@ -307,6 +402,7 @@
     }
     document.body.setAttribute('data-theme', save.theme);
     document.documentElement.lang = save.lang === 'zh' ? 'zh' : 'en';
+    updateStorageWarn();
   }
 
   /* ================= screens ================= */
@@ -518,19 +614,81 @@
 
   function renderSettings() {
     screen.innerHTML = '<div class="card" style="max-width:640px;margin:0 auto"><h2>⚙️ ' + t('settings') + '</h2>' +
+      '<div class="settings-row"><span>' + t('storageStatus') + '</span><span class="pill ' + (lsOk ? 'green' : 'red') + '">' + (lsOk ? t('storageOk') : t('storageBadShort')) + '</span></div>' +
       '<div class="settings-row"><span>' + t('lang') + '</span><span><button class="btn small sky" data-lang="zh">中文</button> <button class="btn small sky" data-lang="en">English</button></span></div>' +
       '<div class="settings-row"><span>' + t('sound') + '</span><button class="btn small ' + (save.sound ? 'mint' : 'gray') + '" id="sSound">' + (save.sound ? t('on') : t('off')) + '</button></div>' +
       '<div class="settings-row"><span>' + t('autoStarOpt') + '</span><button class="btn small ' + (save.autoStar ? 'mint' : 'gray') + '" id="sAutoStar">' + (save.autoStar ? t('on') : t('off')) + '</button></div>' +
       '<div class="settings-row"><span>' + t('unlockAll') + '</span><button class="btn small ' + (save.unlockAll ? 'mint' : 'gray') + '" id="sUnlock">' + (save.unlockAll ? t('on') : t('off')) + '</button></div>' +
+      '<div class="settings-row settings-stack"><span>' + t('backupRow') + '</span><span class="settings-btns">' +
+        '<button class="btn small mint" id="sExpFile">' + t('exportFile') + '</button>' +
+        '<button class="btn small sky" id="sImpFile">' + t('importFile') + '</button>' +
+        '<button class="btn small sun" id="sCopyCode">' + t('copyCode') + '</button>' +
+        '<button class="btn small gray" id="sPasteCode">' + t('pasteCode') + '</button>' +
+        '<input type="file" id="sFileIn" accept=".json,application/json,text/plain" class="hidden">' +
+      '</span></div>' +
       '<div class="settings-row"><span>' + t('resetAll') + '</span><button class="btn small" id="sReset">🗑️</button></div>' +
       '<p style="line-height:1.7;font-size:15px;color:#6b5a52">' + t('parentNote') + '</p></div>';
     Array.prototype.forEach.call(screen.querySelectorAll('[data-lang]'), function (el) { el.onclick = function () { save.lang = el.getAttribute('data-lang'); persist(); go('settings'); }; });
     $('#sSound').onclick = function () { save.sound = !save.sound; persist(); go('settings'); };
     $('#sAutoStar').onclick = function () { save.autoStar = !save.autoStar; persist(); go('settings'); };
     $('#sUnlock').onclick = function () { save.unlockAll = !save.unlockAll; persist(); go('settings'); };
-    $('#sReset').onclick = function () {
-      if (confirm(t('confirmReset'))) { var lang = save.lang; save = JSON.parse(JSON.stringify(DEFAULT)); save.lang = lang; persist(); go('home'); }
+    $('#sExpFile').onclick = function () {
+      sfx('tap');
+      var blob = new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'go-quest-backup-' + today() + '.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     };
+    $('#sImpFile').onclick = function () { sfx('tap'); $('#sFileIn').click(); };
+    $('#sFileIn').onchange = function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () { applyBackupText(String(rd.result || '')); };
+      rd.readAsText(f);
+      e.target.value = '';
+    };
+    $('#sCopyCode').onclick = function () {
+      sfx('tap');
+      var code = encodeBackup(save);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(function () { toast(t('codeCopied')); }, function () { showCopyModal(code); });
+      } else showCopyModal(code);
+    };
+    $('#sPasteCode').onclick = function () {
+      sfx('tap');
+      modal('<h2>' + t('pasteCode') + '</h2><p style="font-size:15px;color:#6b5a52">' + t('codeModalPaste') + '</p>' +
+        '<textarea id="pasteBox" class="backup-area" placeholder="GOQUEST1:..."></textarea>' +
+        '<div class="modal-actions"><button class="btn gray" id="mCancel">' + t('close') + '</button><button class="btn mint" id="mRestore">' + t('restoreBtn') + '</button></div>');
+      $('#mCancel').onclick = closeModal;
+      $('#mRestore').onclick = function () { if (applyBackupText($('#pasteBox').value)) closeModal(); };
+    };
+    $('#sReset').onclick = function () {
+      if (confirm(t('confirmReset'))) { var lang = save.lang; save = normalizeSave(null); save.lang = lang; persist(); go('home'); }
+    };
+  }
+
+  function showCopyModal(code) {
+    modal('<h2>' + t('copyCode') + '</h2><p style="font-size:15px;color:#6b5a52">' + t('codeModalCopy') + '</p>' +
+      '<textarea id="copyBox" class="backup-area" readonly></textarea>' +
+      '<div class="modal-actions"><button class="btn mint" id="mCloseCopy">' + t('close') + '</button></div>');
+    var bx = $('#copyBox'); bx.value = code; bx.focus(); bx.select();
+    $('#mCloseCopy').onclick = closeModal;
+  }
+
+  function applyBackupText(text) {
+    try {
+      var parsed = decodeBackup(text);
+      if (!parsed) { sfx('wrong'); toast(t('restoreFail')); return false; }
+      save = parsed;
+      persist();
+      sfx('win');
+      toast(t('restoredOk'));
+      go('settings');
+      return true;
+    } catch (e) {
+      sfx('wrong'); toast(t('restoreFail')); return false;
+    }
   }
 
   /* ================= play ================= */
@@ -888,6 +1046,18 @@
     if (current === 'play' && G) { G.msg = t('intro_' + G.prob.goal); updateTop(); renderPlay(); } else go(current === 'level' ? 'map' : current);
   };
   $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
-  window.GoKids = { start: startProblem, go: go, save: function () { return save; } };
+  window.GoKids = { start: startProblem, go: go, save: function () { return save; }, exportCode: function () { return encodeBackup(save); }, importCode: applyBackupText };
   go('home');
+  // Auto-restore from IndexedDB backup if localStorage was empty/cleared
+  idbRead(function (bk) {
+    if (!bk || !hasProgress(bk)) return;
+    if (!hadLocalSave || (!hasProgress(save) && (bk.updatedAt || 0) > (save.updatedAt || 0))) {
+      save = normalizeSave(bk);
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); lsOk = true; } catch (e) { }
+      if (current !== 'play') go(current); else updateTop();
+      toast(t('autoRestored'));
+    } else if (hasProgress(save)) {
+      idbWrite(JSON.parse(JSON.stringify(save)));
+    }
+  });
 })();

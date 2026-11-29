@@ -228,3 +228,10 @@ h1, h2, h3 { margin: .2em 0 .4em; }
 .empty-box { text-align: center; padding: 40px 20px; }
 .empty-box .ic { font-size: 72px; }
 .empty-box p { font-size: 17px; color: #6b5a52; max-width: 440px; margin: 10px auto 18px; line-height: 1.6; }
+
+/* ---------- storage warning & backup ---------- */
+.warn-bar { background: #fff3cd; color: #7a4f01; border-bottom: 2px solid #f0c36d; padding: 10px 16px; text-align: center; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.warn-bar button { background: #7a4f01; color: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; }
+.backup-area { width: 100%; min-height: 92px; border-radius: 14px; border: 2px solid #e6d5c8; padding: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; resize: vertical; color: var(--text); background: #fff; margin: 10px 0; }
+.settings-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-start; }
+.settings-stack { flex-direction: column; align-items: stretch; gap: 10px; }
