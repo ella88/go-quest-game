@@ -1,7 +1,7 @@
 /* 小棋童闯关 · Go Kids Quest — game UI */
 (function () {
   'use strict';
-  var GC = window.GoCore, AI = window.GoAI, LEVELS = window.GO_LEVELS;
+  var GC = window.GoCore, AI = window.GoAI, LEVELS = window.GO_LEVELS, JOSEKI = window.GO_JOSEKI || [], JTIERS = window.GO_JOSEKI_TIERS || [];
   var $ = function (s) { return document.querySelector(s); };
   var screen = $('#screen');
 
@@ -64,7 +64,16 @@
       vsWinTitle: '🎉 恭喜你赢啦！', vsLoseTitle: '👏 下得真棒！继续加油！',
       vsScoreLine: '⚫ 黑 {b} 目  vs  ⚪ 白 {w} 目（含贴 {k} 目）',
       vsResignConfirm: '确定要认输吗？', vsResignLose: '你选择了认输，下一盘再战！',
-      vsAgain: '🔁 再来一局', vsLobby: '🤖 换个难度', vsPlayCoins: '🪙 +{n} 完赛鼓励金币'
+      vsAgain: '🔁 再来一局', vsLobby: '🤖 换个难度', vsPlayCoins: '🪙 +{n} 完赛鼓励金币',
+      josekiTitle: '定式专项训练', josekiBtn: '定式练习', josekiSub: '初级（10级）到高段（3段）必会 32 个核心定式：可看动画讲解，也可执黑/执白反复跟练！',
+      jRand: '🎲 随机抽考', jMoves: '{n} 手', jWatch: '👀 动画讲解', jPractice: '🎯 实战跟练',
+      jSideB: '⚫ 执黑练', jSideW: '⚪ 执白练', jRotate: '🔄 换个角', jStep: '第 {a} / {b} 手',
+      jIntroB: '你是黑棋！请走出正确的定式下一手（不懂可点「👀 动画讲解」或「💡 提示」）。',
+      jIntroW: '你是白棋！请走出正确的定式下一手（不懂可点「👀 动画讲解」或「💡 提示」）。',
+      jWrong: '这手不是定式哦，再想想！', jDemoStart: '仔细看每一步的定式原理哦～',
+      jDemoDone: '讲解看完啦！现在轮到你自己走一遍试试看！',
+      jWinTitle: '📐 定式掌握啦！', jSwapSide: '🔁 换边再练', jNext: '下一个定式 ➡️',
+      jg_star: '星位', jg_komoku: '小目', jg_enclosure: '守角', jg_other: '三三·目外·高目'
     },
     en: {
       appName: 'Go Kids Quest', start: 'Start!', cont: 'Continue', rand: 'Random Drill', map: 'Level Map', badges: 'My Badges', shop: 'Treasure Shop', settings: 'Parent Settings',
@@ -123,7 +132,16 @@
       vsWinTitle: '🎉 You Won!', vsLoseTitle: '👏 Great Game!',
       vsScoreLine: '⚫ Black {b}  vs  ⚪ White {w} (incl. {k} komi)',
       vsResignConfirm: 'Really resign this game?', vsResignLose: 'You resigned — let\'s try another game!',
-      vsAgain: '🔁 Play Again', vsLobby: '🤖 Change Level', vsPlayCoins: '🪙 +{n} game coins'
+      vsAgain: '🔁 Play Again', vsLobby: '🤖 Change Level', vsPlayCoins: '🪙 +{n} game coins',
+      josekiTitle: 'Joseki Dojo', josekiBtn: 'Joseki Dojo', josekiSub: '32 essential joseki from Beginner (10 kyu) to 3 Dan: watch animated move-by-move explanations, then practice as Black or White!',
+      jRand: '🎲 Random Quiz', jMoves: '{n} moves', jWatch: '👀 Watch Demo', jPractice: '🎯 Practice',
+      jSideB: '⚫ As Black', jSideW: '⚪ As White', jRotate: '🔄 Switch Corner', jStep: 'Move {a} / {b}',
+      jIntroB: 'You play Black! Find the next joseki move (or tap "👀 Watch Demo" / "💡 Hint").',
+      jIntroW: 'You play White! Find the next joseki move (or tap "👀 Watch Demo" / "💡 Hint").',
+      jWrong: 'Not the joseki move — try again!', jDemoStart: 'Watch each move carefully…',
+      jDemoDone: 'Demo finished! Now try playing it yourself!',
+      jWinTitle: '📐 Joseki Mastered!', jSwapSide: '🔁 Swap Sides', jNext: 'Next Joseki ➡️',
+      jg_star: '4-4 Star', jg_komoku: '3-4 Komoku', jg_enclosure: 'Enclosure', jg_other: '3-3 / 3-5 / 4-5'
     }
   };
   function t(k, v) {
@@ -136,13 +154,14 @@
 
   /* ================= save ================= */
   var SAVE_KEY = 'goKidsQuest.v1';
-  var DEFAULT = { lang: 'zh', sound: true, stars: {}, coins: 0, coinsEarned: 0, streak: 0, bestStreak: 0, badges: {},
+  var DEFAULT = { lang: 'zh', sound: true, stars: {}, josekiStars: {}, coins: 0, coinsEarned: 0, streak: 0, bestStreak: 0, badges: {},
     owned: { mascot: ['panda'], theme: ['wood'] }, mascot: 'panda', theme: 'wood', daily: { date: '', count: 0, claimed: false }, dailyDone: 0, unlockAll: false, bought: 0,
     wrongBook: {}, autoStar: true, wrongConquered: 0, vsStats: { played: 0, won: 0, byLevel: {} }, updatedAt: 0 };
   function normalizeSave(s) {
     var d = JSON.parse(JSON.stringify(DEFAULT));
     if (s && typeof s === 'object') Object.keys(s).forEach(function (k) { if (s[k] !== undefined) d[k] = s[k]; });
     if (!d.stars || typeof d.stars !== 'object') d.stars = {};
+    if (!d.josekiStars || typeof d.josekiStars !== 'object') d.josekiStars = {};
     if (!d.badges || typeof d.badges !== 'object') d.badges = {};
     if (!d.owned || typeof d.owned !== 'object') d.owned = { mascot: ['panda'], theme: ['wood'] };
     if (!Array.isArray(d.owned.mascot) || !d.owned.mascot.length) d.owned.mascot = ['panda'];
@@ -157,7 +176,7 @@
   }
   function hasProgress(s) {
     if (!s) return false;
-    return (s.coinsEarned > 0) || (s.stars && Object.keys(s.stars).length > 0) || (s.wrongBook && Object.keys(s.wrongBook).length > 0);
+    return (s.coinsEarned > 0) || (s.stars && Object.keys(s.stars).length > 0) || (s.josekiStars && Object.keys(s.josekiStars).length > 0) || (s.wrongBook && Object.keys(s.wrongBook).length > 0);
   }
   var lsOk = (function () {
     try {
@@ -270,7 +289,13 @@
     if (isStarred(id)) { removeWrong(id); toast(t('unstarred')); return false; }
     addWrong(id, false); toast(t('manualStarred')); return true;
   }
-  function totalStars() { var s = 0; Object.keys(save.stars).forEach(function (k) { s += save.stars[k]; }); return s; }
+  function totalStars() {
+    var s = 0;
+    Object.keys(save.stars).forEach(function (k) { s += save.stars[k]; });
+    Object.keys(save.josekiStars || {}).forEach(function (k) { s += save.josekiStars[k]; });
+    return s;
+  }
+  function josekiSolvedCount() { return JOSEKI.filter(function (j) { return (save.josekiStars[j.id] || 0) > 0; }).length; }
   function solvedCount(filter) { return ALL.filter(function (x) { return save.stars[x.p.id] > 0 && (!filter || filter(x.p)); }).length; }
   function levelSolved(li) { return LEVELS[li].problems.filter(function (p) { return save.stars[p.id] > 0; }).length; }
   function levelStars(li) { return LEVELS[li].problems.reduce(function (a, p) { return a + (save.stars[p.id] || 0); }, 0); }
@@ -348,7 +373,10 @@
     { id: 'wrong5', ic: '📝', zh: '错题克星', en: 'Mistake Buster', dzh: '独立攻克 5 次错题集里的题', den: 'Solve 5 Wrong Book puzzles cleanly', ok: function () { return save.wrongConquered >= 5; } },
     { id: 'aiFirst', ic: '🤖', zh: '初次对弈', en: 'First Match', dzh: '和电脑下完第一盘完整对局', den: 'Finish your first full game vs AI', ok: function () { return save.vsStats.played >= 1; } },
     { id: 'aiWin', ic: '🏅', zh: '战胜电脑', en: 'AI Challenger', dzh: '在人机对弈中赢一盘', den: 'Win a full game against the AI', ok: function () { return save.vsStats.won >= 1; } },
-    { id: 'aiDan', ic: '🐉', zh: '高段棋士', en: 'Dan Victor', dzh: '在 1 段或 2 段对局中战胜电脑', den: 'Beat the 1-dan or 2-dan AI', ok: function () { return ((save.vsStats.byLevel.d1 || 0) + (save.vsStats.byLevel.d2 || 0)) >= 1; } }
+    { id: 'aiDan', ic: '🐉', zh: '高段棋士', en: 'Dan Victor', dzh: '在 1 段或 2 段对局中战胜电脑', den: 'Beat the 1-dan or 2-dan AI', ok: function () { return ((save.vsStats.byLevel.d1 || 0) + (save.vsStats.byLevel.d2 || 0)) >= 1; } },
+    { id: 'jos5', ic: '📐', zh: '定式入门', en: 'Joseki Novice', dzh: '掌握 5 个基础定式', den: 'Master 5 joseki', ok: function () { return josekiSolvedCount() >= 5; } },
+    { id: 'jos15', ic: '📚', zh: '定式达人', en: 'Joseki Scholar', dzh: '掌握 15 个定式', den: 'Master 15 joseki', ok: function () { return josekiSolvedCount() >= 15; } },
+    { id: 'josAll', ic: '🎓', zh: '定式宗师', en: 'Joseki Master', dzh: '掌握全部 32 个定式（初级到3段）', den: 'Master all 32 joseki', ok: function () { return JOSEKI.length > 0 && josekiSolvedCount() >= JOSEKI.length; } }
   ];
   LEVELS.forEach(function (lv, li) {
     BADGES.push({ id: 'lv_' + lv.id, ic: lv.emoji, zh: lv.name.zh + ' 毕业', en: lv.name.en + ' graduate',
@@ -445,11 +473,15 @@
   function go(name, arg) {
     if (G && G.timer) { clearTimeout(G.timer); }
     if (name !== 'play') G = null;
+    if (J && J.timer) { clearTimeout(J.timer); J.timer = null; }
+    if (name !== 'jplay') J = null;
     if (V && V.cancel && name !== 'vsgame') { V.cancel(); V.cancel = null; }
     current = name;
     updateTop();
     if (name === 'home') renderHome();
     else if (name === 'map') renderMap();
+    else if (name === 'joseki') renderJosekiLobby();
+    else if (name === 'jplay') renderJosekiPlay();
     else if (name === 'vsai') renderVsLobby();
     else if (name === 'vsgame') renderVsGame();
     else if (name === 'wrong') renderWrong();
@@ -474,6 +506,7 @@
       '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px">' +
       '<button class="btn big" id="bStart">🚀 ' + t('start') + '</button>' +
       (firstUnsolved() && solvedCount() ? '<button class="btn big mint" id="bCont">▶️ ' + t('cont') + '</button>' : '') +
+      '<button class="btn big sky" id="bJoseki">📐 ' + t('josekiBtn') + '</button>' +
       '<button class="btn big mint" id="bVsAi">🤖 ' + t('vsAi') + '</button>' +
       '<button class="btn big sky" id="bRand">🎲 ' + t('rand') + '</button>' +
       '<button class="btn big sun" id="bWrong">📝 ' + t('wrongBook') + (wrongCount() ? ' (' + wrongCount() + ')' : '') + '</button></div></div>' +
@@ -487,6 +520,7 @@
       '</div></div>';
     $('#bStart').onclick = function () { sfx('tap'); go('map'); };
     var bc = $('#bCont'); if (bc) bc.onclick = function () { var x = firstUnsolved(); if (x) startProblem(x.li, x.pi); };
+    $('#bJoseki').onclick = function () { sfx('tap'); go('joseki'); };
     $('#bVsAi').onclick = function () { sfx('tap'); go('vsai'); };
     $('#bRand').onclick = function () { sfx('tap'); startRandom(null); };
     $('#bWrong').onclick = function () { sfx('tap'); go('wrong'); };
@@ -1470,6 +1504,375 @@
     $('#mVsLobby').onclick = function () { closeModal(); go('vsai'); };
   }
 
+  /* ================= Joseki Dojo (定式专项训练) ================= */
+  var J = null, jTierFilter = 'all';
+
+  function jTransform(r, c, corner, mirror) {
+    var rr = mirror ? c : r, cc = mirror ? r : c;
+    // corner: 0=top-right (classic textbook), 1=top-left, 2=bottom-right, 3=bottom-left
+    var br = (corner === 2 || corner === 3) ? (18 - rr) : rr;
+    var bc = (corner === 0 || corner === 2) ? (18 - cc) : cc;
+    return br * 19 + bc;
+  }
+
+  function jView(corner) {
+    var top = (corner === 0 || corner === 1), left = (corner === 1 || corner === 3);
+    return { r0: top ? 0 : 9, r1: top ? 9 : 18, c0: left ? 0 : 9, c1: left ? 9 : 18 };
+  }
+
+  function renderJosekiLobby() {
+    var tabs = '<div class="book-tabs">' +
+      '<button class="book-tab ' + (jTierFilter === 'all' ? 'on' : '') + '" data-jt="all">' + t('allBooks') + ' (' + JOSEKI.length + ')</button>' +
+      JTIERS.map(function (tr) {
+        var cnt = JOSEKI.filter(function (j) { return j.tier === tr.id; }).length;
+        return '<button class="book-tab ' + (jTierFilter === tr.id ? 'on' : '') + '" data-jt="' + tr.id + '">' + tr.emoji + ' ' + L(tr) + ' (' + cnt + ')</button>';
+      }).join('') + '</div>';
+    var showTiers = jTierFilter === 'all' ? JTIERS : JTIERS.filter(function (tr) { return tr.id === jTierFilter; });
+    var secs = showTiers.map(function (tr) {
+      var list = JOSEKI.filter(function (j) { return j.tier === tr.id; });
+      var done = list.filter(function (j) { return (save.josekiStars[j.id] || 0) > 0; }).length;
+      var cards = list.map(function (j) {
+        var idx = JOSEKI.indexOf(j);
+        var st = save.josekiStars[j.id] || 0;
+        return '<div class="jos-card" data-ji="' + idx + '" style="border-top-color:' + tr.color[0] + '">' +
+          '<div class="jc-top"><span>' + t('jg_' + j.group) + '</span><span>' + t('jMoves', { n: j.moves.length }) + '</span></div>' +
+          '<div class="jc-nm">' + L(j.name) + '</div>' +
+          '<div class="jc-ds">' + L(j.desc) + '</div>' +
+          '<div class="jc-ft"><span>' + starStr(st) + '</span><span class="pill blue">' + t('jPractice') + '</span></div></div>';
+      }).join('');
+      return '<section class="book-sec"><div class="book-hdr"><div><h3>' + tr.emoji + ' ' + L(tr) + '</h3><div class="book-sub">' + (save.lang === 'zh' ? tr.dzh : tr.den) + '</div></div>' +
+        '<span class="pill">✅ ' + done + ' / ' + list.length + '</span></div><div class="jos-grid">' + cards + '</div></section>';
+    }).join('');
+    screen.innerHTML =
+      '<div class="header-row"><h2>📐 ' + t('josekiTitle') + '</h2>' +
+      '<span class="pill">✅ ' + josekiSolvedCount() + ' / ' + JOSEKI.length + '</span>' +
+      '<button class="btn small sky" id="jRandBtn">' + t('jRand') + '</button></div>' +
+      '<p style="margin:0 0 12px;color:#6b5a52;font-size:15px">' + t('josekiSub') + '</p>' + tabs + secs;
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-jt]'), function (el) {
+      el.onclick = function () { jTierFilter = el.getAttribute('data-jt'); sfx('tap'); renderJosekiLobby(); };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('.jos-card'), function (el) {
+      el.onclick = function () { sfx('tap'); startJoseki(+el.getAttribute('data-ji'), 1, 0, false); };
+    });
+    $('#jRandBtn').onclick = function () {
+      sfx('tap');
+      var pool = jTierFilter === 'all' ? JOSEKI : JOSEKI.filter(function (j) { return j.tier === jTierFilter; });
+      var pickJ = pick(pool);
+      startJoseki(JOSEKI.indexOf(pickJ), 1, Math.floor(Math.random() * 4), Math.random() < 0.5);
+    };
+  }
+
+  function jBuildPos(item, upToStep, corner, mirror) {
+    var pos = { size: 19, cells: new Uint8Array(19 * 19), ko: -1, captured: [], move: -1, color: 0 };
+    var nums = {};
+    for (var i = 0; i < upToStep && i < item.moves.length; i++) {
+      var m = item.moves[i];
+      var p = jTransform(m[0], m[1], corner, mirror);
+      var ch = GC.play(pos, p, m[2]);
+      if (ch) { pos = ch; nums[p] = i + 1; }
+    }
+    return { pos: pos, nums: nums };
+  }
+
+  function startJoseki(idx, side, corner, mirror) {
+    if (J && J.timer) { clearTimeout(J.timer); }
+    var item = JOSEKI[idx];
+    if (!item) { go('joseki'); return; }
+    var built = jBuildPos(item, item.setup, corner, mirror);
+    J = {
+      idx: idx, item: item, side: side || 1, corner: corner || 0, mirror: !!mirror,
+      step: item.setup, pos: built.pos, nums: built.nums,
+      mistakes: 0, hint: false, sawDemo: false, state: 'play',
+      fresh: -1, wrongP: -1, hintP: -1, timer: null,
+      msg: (side === 2 ? t('jIntroW') : t('jIntroB'))
+    };
+    current = 'jplay';
+    updateTop();
+    renderJosekiPlay();
+    window.scrollTo(0, 0);
+    jCheckAutoReply();
+  }
+
+  function jMaxStars() {
+    if (J.sawDemo) return 2;
+    var s = 3 - Math.min(2, J.mistakes);
+    if (J.hint) s = Math.min(s, 2);
+    return s;
+  }
+
+  function jTipOf(m) { return save.lang === 'zh' ? m[3] : m[4]; }
+
+  function sayJ(msg, mood) {
+    if (!J) return;
+    J.msg = msg;
+    var b = $('#jBubble'), m = $('#jMascot');
+    if (!b) return;
+    b.textContent = msg;
+    if (m) { m.className = 'mascot'; if (mood) { void m.offsetWidth; m.className = 'mascot ' + mood; } }
+  }
+
+  function renderJosekiPlay() {
+    if (!J) { go('joseki'); return; }
+    var it = J.item, tr = JTIERS.filter(function (x) { return x.id === it.tier; })[0];
+    screen.innerHTML =
+      '<div class="header-row"><button class="btn small gray" id="jBack">' + t('back') + '</button>' +
+      '<h2>' + (tr ? tr.emoji + ' ' : '') + L(it.name) + '</h2>' +
+      '<span class="pill blue" id="jStepPill">' + t('jStep', { a: J.step, b: it.moves.length }) + '</span></div>' +
+      '<div class="play"><div class="board-wrap" id="jBoardWrap"></div>' +
+      '<div class="panel">' +
+      '<div class="card goal-card"><div class="goal">' + L(it.desc) + '</div>' +
+      '<div class="meta">' +
+        '<span class="pill">' + (tr ? L(tr) : '') + '</span>' +
+        '<span class="pill blue">' + t('maxStars') + ' <span id="jMaxSt">' + starStr(jMaxStars()) + '</span></span>' +
+        '<span class="pill red" id="jMisPill">' + t('mistakes') + ' ' + J.mistakes + '</span>' +
+        (save.josekiStars[it.id] ? '<span class="pill green">' + starStr(save.josekiStars[it.id]) + '</span>' : '') +
+      '</div>' +
+      '<div class="jos-opts" style="margin-top:10px">' +
+        '<button class="opt-pill ' + (J.side === 1 ? 'on' : '') + '" id="jSideB">' + t('jSideB') + '</button>' +
+        '<button class="opt-pill ' + (J.side === 2 ? 'on' : '') + '" id="jSideW">' + t('jSideW') + '</button>' +
+        '<button class="opt-pill" id="jRot">' + t('jRotate') + '</button>' +
+      '</div></div>' +
+      '<div class="mascot-row"><div class="mascot" id="jMascot">' + mascotE() + '</div><div class="bubble" id="jBubble"></div></div>' +
+      '<div class="controls" id="jControls"></div>' +
+      '<div class="nav-row"><button class="btn small gray" id="jPrev">⬅️</button><button class="btn small gray" id="jList">📐 ' + t('josekiBtn') + '</button><button class="btn small gray" id="jNext">➡️</button></div>' +
+      '</div></div>';
+    $('#jBack').onclick = function () { sfx('tap'); go('joseki'); };
+    $('#jList').onclick = function () { sfx('tap'); go('joseki'); };
+    $('#jPrev').onclick = function () { sfx('tap'); startJoseki((J.idx - 1 + JOSEKI.length) % JOSEKI.length, J.side, J.corner, J.mirror); };
+    $('#jNext').onclick = function () { sfx('tap'); startJoseki((J.idx + 1) % JOSEKI.length, J.side, J.corner, J.mirror); };
+    $('#jSideB').onclick = function () { sfx('tap'); startJoseki(J.idx, 1, J.corner, J.mirror); };
+    $('#jSideW').onclick = function () { sfx('tap'); startJoseki(J.idx, 2, J.corner, J.mirror); };
+    $('#jRot').onclick = function () {
+      sfx('tap');
+      var nc = (J.corner + 1) % 4, nm = nc === 0 ? !J.mirror : J.mirror;
+      startJoseki(J.idx, J.side, nc, nm);
+    };
+    drawJosekiBoard();
+    sayJ(J.msg, '');
+    drawJosekiControls();
+  }
+
+  function drawJosekiControls() {
+    var c = $('#jControls'); if (!c || !J) return;
+    var sp = $('#jStepPill'); if (sp) sp.textContent = t('jStep', { a: J.step, b: J.item.moves.length });
+    var ms = $('#jMaxSt'); if (ms) ms.innerHTML = starStr(jMaxStars());
+    var mp = $('#jMisPill'); if (mp) mp.textContent = t('mistakes') + ' ' + J.mistakes;
+    var busy = J.state === 'busy' || J.state === 'demo';
+    c.innerHTML =
+      '<button class="btn sky" id="jcDemo">' + t('jWatch') + '</button>' +
+      '<button class="btn sun" id="jcHint">' + t('hint') + '</button>' +
+      '<button class="btn gray" id="jcUndo">' + t('undo') + '</button>' +
+      '<button class="btn gray" id="jcReset">' + t('reset') + '</button>';
+    Array.prototype.forEach.call(c.querySelectorAll('button'), function (b) { b.disabled = busy || J.state === 'solved'; });
+    $('#jcUndo').disabled = busy || J.state === 'solved' || J.step <= J.item.setup;
+    $('#jcDemo').onclick = runJosekiDemo;
+    $('#jcHint').onclick = doJosekiHint;
+    $('#jcUndo').onclick = undoJoseki;
+    $('#jcReset').onclick = function () { sfx('tap'); startJoseki(J.idx, J.side, J.corner, J.mirror); };
+  }
+
+  function drawJosekiBoard() {
+    var wrap = $('#jBoardWrap'); if (!wrap || !J) return;
+    var v = jView(J.corner), size = 19, cells = J.pos.cells;
+    var cols = v.c1 - v.c0 + 1, rows = v.r1 - v.r0 + 1;
+    var u = 10, pad = 9;
+    var W = (cols - 1) * u + pad * 2, H = (rows - 1) * u + pad * 2;
+    var X = function (c) { return pad + (c - v.c0) * u; }, Y = function (r) { return pad + (r - v.r0) * u; };
+    var letters = 'ABCDEFGHJKLMNOPQRST';
+    var s = '<svg id="board" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><radialGradient id="gB" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#6b6b6b"/><stop offset=".45" stop-color="#2a2a2a"/><stop offset="1" stop-color="#050505"/></radialGradient>' +
+      '<radialGradient id="gW" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f0f0ea"/><stop offset="1" stop-color="#c9c6bd"/></radialGradient>' +
+      '<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx=".4" dy=".6" stdDeviation=".4" flood-opacity=".45"/></filter></defs>' +
+      '<rect class="bg" x="0" y="0" width="' + W + '" height="' + H + '" rx="3"/>';
+    var r, c;
+    for (r = v.r0; r <= v.r1; r++) {
+      var x1 = v.c0 === 0 ? X(0) : 0, x2 = v.c1 === 18 ? X(18) : W;
+      s += '<line class="ln" x1="' + x1 + '" y1="' + Y(r) + '" x2="' + x2 + '" y2="' + Y(r) + '" stroke-width="' + (r === 0 || r === 18 ? .6 : .28) + '"/>';
+      var cxLabel = v.c0 === 0 ? (pad * 0.42) : (W - pad * 0.42);
+      s += '<text class="coord" x="' + cxLabel + '" y="' + (Y(r) + 1.3) + '" font-size="3.5" text-anchor="middle">' + (19 - r) + '</text>';
+    }
+    for (c = v.c0; c <= v.c1; c++) {
+      var y1 = v.r0 === 0 ? Y(0) : 0, y2 = v.r1 === 18 ? Y(18) : H;
+      s += '<line class="ln" x1="' + X(c) + '" y1="' + y1 + '" x2="' + X(c) + '" y2="' + y2 + '" stroke-width="' + (c === 0 || c === 18 ? .6 : .28) + '"/>';
+      var cyLabel = v.r0 === 0 ? (pad * 0.45) : (H - pad * 0.25);
+      s += '<text class="coord" x="' + X(c) + '" y="' + cyLabel + '" font-size="3.5" text-anchor="middle">' + letters[c] + '</text>';
+    }
+    hoshiList(19).forEach(function (h) {
+      if (h[0] >= v.r0 && h[0] <= v.r1 && h[1] >= v.c0 && h[1] <= v.c1)
+        s += '<circle class="hoshi" cx="' + X(h[1]) + '" cy="' + Y(h[0]) + '" r=".95"/>';
+    });
+    for (r = v.r0; r <= v.r1; r++) for (c = v.c0; c <= v.c1; c++) {
+      var p = r * size + c, col = cells[p];
+      if (!col) continue;
+      s += '<circle class="stone' + (p === J.fresh ? ' pop' : '') + '" cx="' + X(c) + '" cy="' + Y(r) + '" r="' + (u * .46) + '" fill="url(#g' + (col === 1 ? 'B' : 'W') + ')" filter="url(#sh)"/>';
+      var num = J.nums[p];
+      if (num) {
+        s += '<text class="mnum" x="' + X(c) + '" y="' + Y(r) + '" font-size="' + (num >= 10 ? 3.8 : 4.3) + '" fill="' + (col === 1 ? '#fff' : '#222') + '">' + num + '</text>';
+      }
+    }
+    if (J.wrongP >= 0) {
+      var wr = Math.floor(J.wrongP / 19), wc = J.wrongP % 19;
+      s += '<circle cx="' + X(wc) + '" cy="' + Y(wr) + '" r="3.6" fill="rgba(229,57,53,.28)" stroke="#e53935" stroke-width=".9"/>';
+    }
+    if (J.hintP >= 0) {
+      var hr = Math.floor(J.hintP / 19), hc = J.hintP % 19;
+      s += '<circle cx="' + X(hc) + '" cy="' + Y(hr) + '" r="4.2" fill="rgba(255,201,60,.38)" stroke="#ff9800" stroke-width=".8"><animate attributeName="r" values="3;5.2;3" dur="1.1s" repeatCount="indefinite"/></circle>';
+    }
+    s += '<circle id="jGhost" class="ghost" r="' + (u * .46) + '" cx="-50" cy="-50" fill="url(#g' + (J.side === 1 ? 'B' : 'W') + ')"/></svg>';
+    wrap.innerHTML = s;
+    J.fresh = -1;
+    var svg = $('#board');
+    function pointAt(e) {
+      var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      var loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+      var cc = Math.round((loc.x - pad) / u) + v.c0, rr = Math.round((loc.y - pad) / u) + v.r0;
+      if (rr < v.r0 || rr > v.r1 || cc < v.c0 || cc > v.c1) return -1;
+      if (Math.abs(loc.x - X(cc)) > u * .5 || Math.abs(loc.y - Y(rr)) > u * .5) return -1;
+      return rr * 19 + cc;
+    }
+    svg.addEventListener('click', function (e) { var p = pointAt(e); if (p >= 0) onJosekiPoint(p); });
+    svg.addEventListener('mousemove', function (e) {
+      var p = pointAt(e), gh = $('#jGhost');
+      if (!gh || p < 0 || J.state !== 'play' || J.pos.cells[p]) { if (gh) gh.setAttribute('cx', -50); return; }
+      gh.setAttribute('cx', X(p % 19)); gh.setAttribute('cy', Y(Math.floor(p / 19)));
+    });
+    svg.addEventListener('mouseleave', function () { var gh = $('#jGhost'); if (gh) gh.setAttribute('cx', -50); });
+  }
+
+  function jApplyStep() {
+    var m = J.item.moves[J.step];
+    var p = jTransform(m[0], m[1], J.corner, J.mirror);
+    J.pos = GC.play(J.pos, p, m[2]);
+    J.nums[p] = J.step + 1;
+    J.fresh = p; J.hintP = -1; J.wrongP = -1;
+    J.step++;
+    sfx('stone');
+    return m;
+  }
+
+  function jCheckAutoReply() {
+    if (!J || J.state !== 'play') return;
+    if (J.step >= J.item.moves.length) { finishJoseki(); return; }
+    var nextM = J.item.moves[J.step];
+    if (nextM[2] !== J.side) {
+      J.state = 'busy';
+      drawJosekiControls();
+      J.timer = setTimeout(function () {
+        if (!J || J.state !== 'busy') return;
+        var m = jApplyStep();
+        J.state = 'play';
+        drawJosekiBoard();
+        sayJ('#' + J.step + ' ' + jTipOf(m), '');
+        drawJosekiControls();
+        if (J.step >= J.item.moves.length) finishJoseki();
+        else jCheckAutoReply();
+      }, 520);
+    }
+  }
+
+  function onJosekiPoint(p) {
+    if (!J || J.state !== 'play') return;
+    if (J.pos.cells[p]) { sayJ(t('occupied'), 'think'); return; }
+    var target = J.item.moves[J.step];
+    var wantP = jTransform(target[0], target[1], J.corner, J.mirror);
+    if (p === wantP) {
+      var m = jApplyStep();
+      sfx('good');
+      drawJosekiBoard();
+      sayJ('👍 #' + J.step + ' ' + jTipOf(m), 'happy');
+      drawJosekiControls();
+      if (J.step >= J.item.moves.length) finishJoseki();
+      else jCheckAutoReply();
+    } else {
+      J.mistakes++;
+      J.wrongP = p;
+      sfx('wrong');
+      sayJ(t('jWrong') + ' 💡 ' + jTipOf(target), 'sad');
+      drawJosekiBoard(); drawJosekiControls();
+      if (J.timer) clearTimeout(J.timer);
+      J.timer = setTimeout(function () { if (J && J.wrongP === p) { J.wrongP = -1; drawJosekiBoard(); } }, 750);
+    }
+  }
+
+  function doJosekiHint() {
+    if (!J || J.state !== 'play' || J.step >= J.item.moves.length) return;
+    var target = J.item.moves[J.step];
+    J.hint = true;
+    J.hintP = jTransform(target[0], target[1], J.corner, J.mirror);
+    sfx('tap');
+    sayJ('💡 ' + jTipOf(target), 'think');
+    drawJosekiBoard(); drawJosekiControls();
+  }
+
+  function undoJoseki() {
+    if (!J || J.state !== 'play' || J.step <= J.item.setup) return;
+    // Step back to player's previous move
+    var s = J.step - 1;
+    while (s > J.item.setup && J.item.moves[s][2] !== J.side) s--;
+    J.step = Math.max(J.item.setup, s);
+    var built = jBuildPos(J.item, J.step, J.corner, J.mirror);
+    J.pos = built.pos; J.nums = built.nums; J.hintP = -1; J.wrongP = -1;
+    sfx('tap');
+    drawJosekiBoard(); drawJosekiControls();
+  }
+
+  function runJosekiDemo() {
+    if (!J || J.state === 'demo' || J.state === 'busy') return;
+    if (J.timer) clearTimeout(J.timer);
+    J.sawDemo = true;
+    J.state = 'demo';
+    J.step = 0;
+    var built = jBuildPos(J.item, 0, J.corner, J.mirror);
+    J.pos = built.pos; J.nums = built.nums; J.hintP = -1; J.wrongP = -1;
+    sayJ(t('jDemoStart'), 'think');
+    drawJosekiBoard(); drawJosekiControls();
+    function tick() {
+      if (!J || J.state !== 'demo') return;
+      if (J.step >= J.item.moves.length) {
+        J.timer = setTimeout(function () {
+          if (!J) return;
+          var b2 = jBuildPos(J.item, J.item.setup, J.corner, J.mirror);
+          J.step = J.item.setup; J.pos = b2.pos; J.nums = b2.nums; J.state = 'play';
+          sayJ(t('jDemoDone'), 'happy');
+          drawJosekiBoard(); drawJosekiControls();
+          jCheckAutoReply();
+        }, 1600);
+        return;
+      }
+      var m = jApplyStep();
+      drawJosekiBoard();
+      sayJ('#' + J.step + ' ' + jTipOf(m), '');
+      drawJosekiControls();
+      J.timer = setTimeout(tick, 1050);
+    }
+    J.timer = setTimeout(tick, 600);
+  }
+
+  function finishJoseki() {
+    if (!J) return;
+    J.state = 'solved';
+    var it = J.item, stars = jMaxStars(), prev = save.josekiStars[it.id] || 0, coins = 0;
+    if (stars > prev) { coins = (stars - prev) * 5 + (prev === 0 ? 10 : 0); save.josekiStars[it.id] = stars; } else coins = 2;
+    save.coins += coins; save.coinsEarned += coins;
+    var nb = checkBadges();
+    persist(); updateTop();
+    sfx('win'); confetti();
+    drawJosekiControls();
+    modal('<div style="font-size:64px">📐</div><h2>' + t('jWinTitle') + '</h2>' +
+      '<div class="win-stars">' + [0, 1, 2].map(function (i) { return '<span class="' + (i < stars ? 's-on' : 's-off') + '">⭐</span>'; }).join('') + '</div>' +
+      '<div class="reward-line">' + L(it.name) + '</div>' +
+      '<div class="reward-line">' + t('coinsGot', { n: coins }) + '</div>' +
+      nb.map(function (b) { return '<div class="reward-line">' + t('newBadge') + b.ic + ' ' + (save.lang === 'zh' ? b.zh : b.en) + '</div>'; }).join('') +
+      '<div class="modal-actions">' +
+        '<button class="btn sky" id="jmSwap">' + t('jSwapSide') + '</button>' +
+        '<button class="btn sun" id="jmRot">' + t('jRotate') + '</button>' +
+        '<button class="btn mint big" id="jmNext">' + t('jNext') + '</button>' +
+      '</div>');
+    $('#jmSwap').onclick = function () { closeModal(); startJoseki(J.idx, 3 - J.side, J.corner, J.mirror); };
+    $('#jmRot').onclick = function () { closeModal(); var nc = (J.corner + 1) % 4; startJoseki(J.idx, J.side, nc, nc === 0 ? !J.mirror : J.mirror); };
+    $('#jmNext').onclick = function () { closeModal(); startJoseki((J.idx + 1) % JOSEKI.length, J.side, J.corner, J.mirror); };
+  }
+
   /* ================= wiring ================= */
   Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) {
     b.onclick = function () { sfx('tap'); go(b.getAttribute('data-go')); };
@@ -1477,6 +1880,7 @@
   $('#langBtn').onclick = function () {
     save.lang = save.lang === 'zh' ? 'en' : 'zh'; persist();
     if (current === 'play' && G) { G.msg = t('intro_' + G.prob.goal); updateTop(); renderPlay(); }
+    else if (current === 'jplay' && J) { updateTop(); renderJosekiPlay(); }
     else if (current === 'vsgame' && V) { updateTop(); renderVsGame(); }
     else go(current === 'level' ? 'map' : current);
   };

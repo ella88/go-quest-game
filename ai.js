@@ -166,6 +166,23 @@
         board.push([r, c, who]);
       }
     });
+    // Also automatically ingest all 32 joseki from window.GO_JOSEKI if loaded!
+    if (root.GO_JOSEKI && root.GO_JOSEKI.length) {
+      root.GO_JOSEKI.forEach(function (j) {
+        var board = [];
+        for (var step = 0; step < j.moves.length; step++) {
+          var item = j.moves[step];
+          var r = item[0], c = item[1], who = item[2];
+          if (step >= 1) {
+            var norm = board.map(function (st) { return [st[0], st[1], st[2] === who ? 1 : 2]; });
+            addPattern(norm, r, c, j.name.zh, j.name.en);
+            var normM = norm.map(function (st) { return [st[1], st[0], st[2]]; });
+            addPattern(normM, c, r, j.name.zh, j.name.en);
+          }
+          board.push([r, c, who]);
+        }
+      });
+    }
   })();
 
   // Match any of the 4 corners of `pos` against JOSEKI_MAP
