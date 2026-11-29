@@ -73,7 +73,15 @@
       jWrong: '这手不是定式哦，再想想！', jDemoStart: '仔细看每一步的定式原理哦～',
       jDemoDone: '讲解看完啦！现在轮到你自己走一遍试试看！',
       jWinTitle: '📐 定式掌握啦！', jSwapSide: '🔁 换边再练', jNext: '下一个定式 ➡️',
-      jg_star: '星位', jg_komoku: '小目', jg_enclosure: '守角', jg_other: '三三·目外·高目'
+      jg_star: '星位', jg_komoku: '小目', jg_enclosure: '守角', jg_other: '三三·目外·高目',
+      sgTitle: '已保存棋局 · 复盘反思', sgSaveBtn: '💾 保存棋局', sgSaved: '💾 棋局已保存到棋谱！', sgAutoSaved: '💾 本局已自动保存到棋谱，随时可复盘',
+      sgEmpty: '还没有保存的棋局哦～下完一盘棋会自动保存，也可以在对局中点「💾 保存棋局」。',
+      sgReview: '🔍 复盘', sgContinue: '▶️ 继续下', sgSgf: '📥 SGF', sgDelConfirm: '确定删除这盘棋谱吗？',
+      sgUnfinished: '⏸️ 未完', sgWonTag: '🏆 胜', sgLostTag: '💪 负',
+      repTitle: '棋局复盘', repNums: '🔢 显示手数', repAiBest: '💡 电脑建议', repBranch: '⚔️ 从这手重下',
+      repNoteLbl: '📝 复盘反思笔记（自动保存）', repNotePh: '写下这盘棋的收获或失误，比如：第23手忘记补断…',
+      repStepInfo: '第 {a} / {b} 手', repStartMsg: '拖动进度条或点按钮一步步复盘，也可以点「💡 电脑建议」看更好的下法！',
+      repBranched: '⚔️ 已从第 {n} 手重新开战！', repWinReview: '🔍 立刻复盘'
     },
     en: {
       appName: 'Go Kids Quest', start: 'Start!', cont: 'Continue', rand: 'Random Drill', map: 'Level Map', badges: 'My Badges', shop: 'Treasure Shop', settings: 'Parent Settings',
@@ -141,7 +149,15 @@
       jWrong: 'Not the joseki move — try again!', jDemoStart: 'Watch each move carefully…',
       jDemoDone: 'Demo finished! Now try playing it yourself!',
       jWinTitle: '📐 Joseki Mastered!', jSwapSide: '🔁 Swap Sides', jNext: 'Next Joseki ➡️',
-      jg_star: '4-4 Star', jg_komoku: '3-4 Komoku', jg_enclosure: 'Enclosure', jg_other: '3-3 / 3-5 / 4-5'
+      jg_star: '4-4 Star', jg_komoku: '3-4 Komoku', jg_enclosure: 'Enclosure', jg_other: '3-3 / 3-5 / 4-5',
+      sgTitle: 'Saved Games · Review', sgSaveBtn: '💾 Save Game', sgSaved: '💾 Game saved for review!', sgAutoSaved: '💾 Saved automatically to your game library',
+      sgEmpty: 'No saved games yet! Finished games save automatically, or tap "💾 Save Game" anytime.',
+      sgReview: '🔍 Review', sgContinue: '▶️ Resume', sgSgf: '📥 SGF', sgDelConfirm: 'Delete this saved game?',
+      sgUnfinished: '⏸️ In progress', sgWonTag: '🏆 Won', sgLostTag: '💪 Lost',
+      repTitle: 'Game Review', repNums: '🔢 Move #s', repAiBest: '💡 AI Suggest', repBranch: '⚔️ Play From Here',
+      repNoteLbl: '📝 Reflection Note (auto-saved)', repNotePh: 'Write what you learned or missed in this game…',
+      repStepInfo: 'Move {a} / {b}', repStartMsg: 'Step through moves to review, or tap "💡 AI Suggest" to see a stronger move!',
+      repBranched: '⚔️ Playing on from move {n}!', repWinReview: '🔍 Review Game'
     }
   };
   function t(k, v) {
@@ -156,7 +172,7 @@
   var SAVE_KEY = 'goKidsQuest.v1';
   var DEFAULT = { lang: 'zh', sound: true, stars: {}, josekiStars: {}, coins: 0, coinsEarned: 0, streak: 0, bestStreak: 0, badges: {},
     owned: { mascot: ['panda'], theme: ['wood'] }, mascot: 'panda', theme: 'wood', daily: { date: '', count: 0, claimed: false }, dailyDone: 0, unlockAll: false, bought: 0,
-    wrongBook: {}, autoStar: true, wrongConquered: 0, vsStats: { played: 0, won: 0, byLevel: {} }, updatedAt: 0 };
+    wrongBook: {}, autoStar: true, wrongConquered: 0, vsStats: { played: 0, won: 0, byLevel: {} }, savedGames: [], updatedAt: 0 };
   function normalizeSave(s) {
     var d = JSON.parse(JSON.stringify(DEFAULT));
     if (s && typeof s === 'object') Object.keys(s).forEach(function (k) { if (s[k] !== undefined) d[k] = s[k]; });
@@ -172,11 +188,13 @@
     if (!d.wrongConquered) d.wrongConquered = 0;
     if (!d.vsStats || typeof d.vsStats !== 'object') d.vsStats = { played: 0, won: 0, byLevel: {} };
     if (!d.vsStats.byLevel || typeof d.vsStats.byLevel !== 'object') d.vsStats.byLevel = {};
+    if (!Array.isArray(d.savedGames)) d.savedGames = [];
     return d;
   }
   function hasProgress(s) {
     if (!s) return false;
-    return (s.coinsEarned > 0) || (s.stars && Object.keys(s.stars).length > 0) || (s.josekiStars && Object.keys(s.josekiStars).length > 0) || (s.wrongBook && Object.keys(s.wrongBook).length > 0);
+    return (s.coinsEarned > 0) || (s.stars && Object.keys(s.stars).length > 0) || (s.josekiStars && Object.keys(s.josekiStars).length > 0) ||
+      (s.wrongBook && Object.keys(s.wrongBook).length > 0) || (Array.isArray(s.savedGames) && s.savedGames.length > 0);
   }
   var lsOk = (function () {
     try {
@@ -477,6 +495,7 @@
     if (J && J.timer) { clearTimeout(J.timer); J.timer = null; }
     if (name !== 'jplay') J = null;
     if (V && V.cancel && name !== 'vsgame') { V.cancel(); V.cancel = null; }
+    if (R && name !== 'vsreplay') { if (R.timer) { clearInterval(R.timer); R.timer = null; } if (R.cancel) { R.cancel(); R.cancel = null; } }
     current = name;
     updateTop();
     if (name === 'home') renderHome();
@@ -485,6 +504,7 @@
     else if (name === 'jplay') renderJosekiPlay();
     else if (name === 'vsai') renderVsLobby();
     else if (name === 'vsgame') renderVsGame();
+    else if (name === 'vsreplay') renderVsReplay();
     else if (name === 'wrong') renderWrong();
     else if (name === 'level') renderLevel(arg);
     else if (name === 'badges') renderBadges();
@@ -1135,6 +1155,26 @@
       return '<button class="opt-pill ' + (vsCfg.handicap === h ? 'on' : '') + '" data-ah="' + h + '">' + (h ? t('hcapN', { n: h }) : t('hcap0')) + '</button>';
     }).join('') : '<span class="pill blue">' + t('hcap0') + '</span>';
 
+    var savedList = (save.savedGames || []);
+    var sgHtml = !savedList.length
+      ? '<p style="color:#8a776e;font-size:14px;margin:8px 0 0">' + t('sgEmpty') + '</p>'
+      : '<div class="sg-list">' + savedList.map(function (rec) {
+          var rlv = AI.getLevel(rec.level);
+          var badge = rec.won === true ? '<span class="pill green">' + t('sgWonTag') + '</span>'
+            : (rec.won === false ? '<span class="pill red">' + t('sgLostTag') + '</span>' : '<span class="pill">' + t('sgUnfinished') + '</span>');
+          return '<div class="sg-card">' +
+            '<button class="wc-del" data-sgdel="' + rec.id + '" title="Delete">✕</button>' +
+            '<div class="sg-top"><span>' + rec.date + '</span><span>' + rec.size + '×' + rec.size + '</span><span>' + (rec.human === 1 ? '⚫' : '⚪') + '</span></div>' +
+            '<div class="sg-nm">' + rlv.icon + ' ' + L(rlv) + ' · ' + t('jMoves', { n: (rec.moves || []).length }) + '</div>' +
+            '<div class="wc-meta">' + badge + (rec.result ? '<span class="pill blue">' + rec.result + '</span>' : '') + '</div>' +
+            (rec.note ? '<div class="sg-note">📝 ' + rec.note.replace(/</g, '&lt;') + '</div>' : '') +
+            '<div class="sg-acts">' +
+              '<button class="btn small sky" data-sgrev="' + rec.id + '">' + t('sgReview') + '</button>' +
+              '<button class="btn small mint" data-sgres="' + rec.id + '">' + t('sgContinue') + '</button>' +
+              '<button class="btn small gray" data-sgsgf="' + rec.id + '">' + t('sgSgf') + '</button>' +
+            '</div></div>';
+        }).join('') + '</div>';
+
     screen.innerHTML =
       '<div class="header-row"><h2>🤖 ' + t('vsAi') + '</h2><span class="pill">🏆 ' + t('vsWins', { n: save.vsStats.won || 0 }) + ' / ' + (save.vsStats.played || 0) + '</span></div>' +
       '<div class="card">' +
@@ -1146,7 +1186,8 @@
       '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">' +
       '<button class="btn big mint" id="vStart">' + t('vsStart') + '</button>' +
       (V && V.state !== 'done' ? '<button class="btn big sky" id="vResume">' + t('vsResume') + '</button>' : '') +
-      '</div></div>';
+      '</div></div>' +
+      '<div class="card" style="margin-top:18px"><div class="header-row" style="margin-bottom:6px"><h3>📜 ' + t('sgTitle') + '</h3><span class="pill">' + savedList.length + '</span></div>' + sgHtml + '</div>';
 
     Array.prototype.forEach.call(screen.querySelectorAll('[data-alv]'), function (el) {
       el.onclick = function () { sfx('tap'); vsCfg.level = el.getAttribute('data-alv'); renderVsLobby(); };
@@ -1167,6 +1208,125 @@
     $('#vStart').onclick = function () { sfx('tap'); startVsGame(); };
     var vr = $('#vResume');
     if (vr) vr.onclick = function () { sfx('tap'); go('vsgame'); if (V.state === 'ai' || (V.state === 'play' && V.turn !== V.human)) aiTurn(); };
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-sgrev]'), function (el) {
+      el.onclick = function () { sfx('tap'); openReplay(el.getAttribute('data-sgrev')); };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-sgres]'), function (el) {
+      el.onclick = function () {
+        var rec = findSavedGame(el.getAttribute('data-sgres'));
+        if (rec) { sfx('tap'); resumeSavedGame(rec, rec.moves.length); }
+      };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-sgsgf]'), function (el) {
+      el.onclick = function () {
+        var rec = findSavedGame(el.getAttribute('data-sgsgf'));
+        if (rec) { sfx('tap'); exportGameSgf(rec); }
+      };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-sgdel]'), function (el) {
+      el.onclick = function () {
+        if (!confirm(t('sgDelConfirm'))) return;
+        var id = el.getAttribute('data-sgdel');
+        save.savedGames = (save.savedGames || []).filter(function (g) { return g.id !== id; });
+        persist(); sfx('tap'); renderVsLobby();
+      };
+    });
+  }
+
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function nowStamp() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function findSavedGame(id) {
+    var list = save.savedGames || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function saveCurrentVsGame(resultStr, wonFlag, silent) {
+    if (!V || !V.moves.length) return null;
+    if (!V.savedId) V.savedId = 'g_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    var existing = findSavedGame(V.savedId);
+    var rec = {
+      id: V.savedId, at: Date.now(), date: existing ? existing.date : nowStamp(),
+      size: V.size, level: V.level, human: V.human, handicap: V.handicap, komi: V.komi,
+      result: resultStr || (existing && existing.result) || '',
+      won: wonFlag !== undefined ? wonFlag : (existing ? existing.won : null),
+      moves: V.moves.slice(),
+      note: existing ? (existing.note || '') : ''
+    };
+    save.savedGames = [rec].concat((save.savedGames || []).filter(function (g) { return g.id !== rec.id; })).slice(0, 50);
+    persist();
+    if (!silent) toast(t('sgSaved'));
+    return rec;
+  }
+
+  function exportGameSgf(rec) {
+    var sz = rec.size, abc = 'abcdefghijklmnopqrstuvwxyz';
+    var lv = AI.getLevel(rec.level);
+    var escSgf = function (s) { return String(s || '').replace(/\\/g, '\\\\').replace(/\]/g, '\\]'); };
+    var hdr = '(;GM[1]FF[4]CA[UTF-8]AP[GoKidsQuest]SZ[' + sz + ']KM[' + rec.komi + ']' +
+      (rec.handicap >= 2 ? 'HA[' + rec.handicap + ']' : '') +
+      'PB[' + escSgf(rec.human === 1 ? 'Player' : ('AI-' + lv.en)) + ']' +
+      'PW[' + escSgf(rec.human === 2 ? 'Player' : ('AI-' + lv.en)) + ']' +
+      'DT[' + escSgf((rec.date || '').slice(0, 10)) + ']' +
+      (rec.result ? 'RE[' + escSgf(rec.result) + ']' : '') +
+      (rec.note ? 'GC[' + escSgf(rec.note) + ']' : '');
+    if (rec.handicap >= 2) {
+      var sp = AI.startPosition(sz, rec.handicap), ab = [];
+      for (var p = 0; p < sp.cells.length; p++) if (sp.cells[p] === 1) ab.push('[' + abc[p % sz] + abc[(p / sz) | 0] + ']');
+      if (ab.length) hdr += 'AB' + ab.join('');
+    }
+    var body = (rec.moves || []).map(function (m) {
+      var tag = m[1] === 1 ? ';B' : ';W';
+      if (m[0] < 0) return tag + '[]';
+      return tag + '[' + abc[m[0] % sz] + abc[(m[0] / sz) | 0] + ']';
+    }).join('');
+    var sgf = hdr + body + ')';
+    var blob = new Blob([sgf], { type: 'application/x-go-sgf' });
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = 'go-quest-' + sz + 'x' + sz + '-' + (rec.date || 'game').replace(/[^0-9]/g, '').slice(0, 12) + '.sgf';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function replayBuildAt(rec, step) {
+    var pos = AI.startPosition(rec.size, rec.handicap || 0);
+    var caps = { 1: 0, 2: 0 }, nums = {}, last = -1, passes = 0;
+    var limit = Math.min(step, (rec.moves || []).length);
+    for (var i = 0; i < limit; i++) {
+      var m = rec.moves[i], p = m[0], col = m[1];
+      if (p < 0) { pos = GC.passPos(pos); passes++; last = -1; }
+      else {
+        var ch = GC.play(pos, p, col);
+        if (ch) {
+          if (ch.captured.length) {
+            caps[col] += ch.captured.length;
+            for (var ci = 0; ci < ch.captured.length; ci++) delete nums[ch.captured[ci]];
+          }
+          pos = ch; nums[p] = i + 1; last = p; passes = 0;
+        }
+      }
+    }
+    var turn = limit === 0 ? ((rec.handicap || 0) >= 2 ? 2 : 1) : (3 - rec.moves[limit - 1][1]);
+    return { pos: pos, caps: caps, nums: nums, last: last, passes: passes, turn: turn };
+  }
+
+  function resumeSavedGame(rec, upToStep) {
+    if (V && V.cancel) { V.cancel(); V.cancel = null; }
+    var step = Math.min(upToStep, (rec.moves || []).length);
+    var st = replayBuildAt(rec, step);
+    vsCfg = { level: rec.level, size: rec.size, color: rec.human, handicap: rec.handicap || 0 };
+    V = {
+      savedId: step === rec.moves.length ? rec.id : null,
+      level: rec.level, size: rec.size, human: rec.human, ai: 3 - rec.human, handicap: rec.handicap || 0, komi: rec.komi,
+      pos: st.pos, turn: st.turn, hist: [], moves: rec.moves.slice(0, step), caps: st.caps, moveNum: step, passes: st.passes,
+      last: st.last, fresh: -1, gone: [], hintP: -1, est: null, dead: null, scoreObj: null,
+      state: 'play', cancel: null, msg: ''
+    };
+    V.msg = V.turn === V.human ? t('vsYourTurn') : t('vsAiThink');
+    go('vsgame');
+    if (V.turn === V.ai) aiTurn();
   }
 
   function startVsGame() {
@@ -1175,8 +1335,9 @@
     var komi = h >= 2 ? 0.5 : 6.5;
     var pos = AI.startPosition(vsCfg.size, h);
     V = {
+      savedId: null,
       level: vsCfg.level, size: vsCfg.size, human: vsCfg.color, ai: 3 - vsCfg.color, handicap: h, komi: komi,
-      pos: pos, turn: h >= 2 ? 2 : 1, hist: [], caps: { 1: 0, 2: 0 }, moveNum: 0, passes: 0,
+      pos: pos, turn: h >= 2 ? 2 : 1, hist: [], moves: [], caps: { 1: 0, 2: 0 }, moveNum: 0, passes: 0,
       last: -1, fresh: -1, gone: [], hintP: -1, est: null, dead: null, scoreObj: null,
       state: 'play', cancel: null, msg: ''
     };
@@ -1202,7 +1363,8 @@
     screen.innerHTML =
       '<div class="header-row"><button class="btn small gray" id="vBack">' + t('back') + '</button>' +
       '<h2>' + lv.icon + ' ' + L(lv) + ' · ' + V.size + '×' + V.size + '</h2>' +
-      '<span class="pill blue" id="vMovePill">' + t('vsMoveN', { n: V.moveNum }) + '</span></div>' +
+      '<span class="pill blue" id="vMovePill">' + t('vsMoveN', { n: V.moveNum }) + '</span>' +
+      '<button class="btn small sun" id="vSaveBtn">' + t('sgSaveBtn') + '</button></div>' +
       '<div class="play"><div class="board-wrap" id="vBoardWrap"></div>' +
       '<div class="panel">' +
       '<div class="card goal-card"><div class="vs-players">' +
@@ -1214,6 +1376,7 @@
       '<div class="controls" id="vControls"></div>' +
       '</div></div>';
     $('#vBack').onclick = function () { sfx('tap'); go('vsai'); };
+    $('#vSaveBtn').onclick = function () { sfx('tap'); if (V.moves.length) saveCurrentVsGame('', undefined, false); else toast(t('vsYourTurn')); };
     drawVsBoard();
     sayVs(V.msg, '');
     drawVsControls();
@@ -1337,7 +1500,7 @@
   }
 
   function vsSnapshot() {
-    return { pos: V.pos, turn: V.turn, caps: { 1: V.caps[1], 2: V.caps[2] }, moveNum: V.moveNum, passes: V.passes, last: V.last };
+    return { pos: V.pos, turn: V.turn, caps: { 1: V.caps[1], 2: V.caps[2] }, moveNum: V.moveNum, movesLen: V.moves.length, passes: V.passes, last: V.last };
   }
 
   function applyVsMove(p, color) {
@@ -1362,6 +1525,7 @@
       }
       sfx('stone');
     }
+    V.moves.push([p, color]);
     V.moveNum++;
     V.turn = 3 - color;
     V.hintP = -1;
@@ -1424,6 +1588,7 @@
     if (!V || V.state === 'ai' || !V.hist.length) return;
     var h = V.hist.pop();
     V.pos = h.pos; V.turn = h.turn; V.caps = h.caps; V.moveNum = h.moveNum; V.passes = h.passes; V.last = h.last;
+    if (h.movesLen !== undefined) V.moves.length = h.movesLen;
     V.hintP = -1; V.est = null; V.state = 'play';
     sfx('tap');
     sayVs(t('vsYourTurn'), '');
@@ -1470,14 +1635,16 @@
     if (V.cancel) { V.cancel(); V.cancel = null; }
     V.state = 'done';
     var lv = AI.getLevel(V.level);
-    var humanWon = false, scoreLine = '';
+    var humanWon = false, scoreLine = '', resultCode = '';
     if (resignedBy) {
       humanWon = resignedBy !== V.human;
       scoreLine = t('vsResignLose');
+      resultCode = (resignedBy === 1 ? 'W' : 'B') + '+R';
     } else {
       var sc = V.scoreObj || AI.scoreWithDead(V.pos, V.dead, V.komi);
       humanWon = V.human === 1 ? sc.diff > 0 : sc.diff < 0;
       scoreLine = t('vsScoreLine', { b: sc.black, w: sc.white, k: V.komi });
+      resultCode = (sc.diff > 0 ? 'B+' : 'W+') + Math.abs(sc.diff);
     }
     var realGame = V.moveNum >= 10;
     var coins = 0;
@@ -1492,6 +1659,7 @@
       }
       save.coins += coins; save.coinsEarned += coins;
     }
+    var savedRec = V.moves.length >= 2 ? saveCurrentVsGame(resultCode, humanWon, true) : null;
     var nb = checkBadges();
     persist(); updateTop(); drawVsControls();
     if (humanWon) { sfx('win'); confetti(); } else sfx('good');
@@ -1499,10 +1667,181 @@
       '<h2>' + (humanWon ? t('vsWinTitle') : t('vsLoseTitle')) + '</h2>' +
       '<div class="reward-line">' + scoreLine + '</div>' +
       (coins ? '<div class="reward-line">' + (humanWon ? t('coinsGot', { n: coins }) : t('vsPlayCoins', { n: coins })) + '</div>' : '') +
+      (savedRec ? '<div style="font-size:13px;color:#6b5a52;margin-top:4px">' + t('sgAutoSaved') + '</div>' : '') +
       nb.map(function (b) { return '<div class="reward-line">' + t('newBadge') + b.ic + ' ' + (save.lang === 'zh' ? b.zh : b.en) + '</div>'; }).join('') +
-      '<div class="modal-actions"><button class="btn gray" id="mVsLobby">' + t('vsLobby') + '</button><button class="btn mint big" id="mVsAgain">' + t('vsAgain') + '</button></div>');
+      '<div class="modal-actions">' +
+        (savedRec ? '<button class="btn sky" id="mVsRev">' + t('repWinReview') + '</button>' : '') +
+        '<button class="btn gray" id="mVsLobby">' + t('vsLobby') + '</button>' +
+        '<button class="btn mint big" id="mVsAgain">' + t('vsAgain') + '</button></div>');
     $('#mVsAgain').onclick = function () { closeModal(); startVsGame(); };
     $('#mVsLobby').onclick = function () { closeModal(); go('vsai'); };
+    var mrv = $('#mVsRev');
+    if (mrv && savedRec) mrv.onclick = function () { closeModal(); openReplay(savedRec.id); };
+  }
+
+  /* ================= Saved Game Replay & Review (复盘反思) ================= */
+  var R = null;
+  function openReplay(id) {
+    var rec = findSavedGame(id);
+    if (!rec) { go('vsai'); return; }
+    R = { id: id, rec: rec, step: (rec.moves || []).length, showNums: true, est: null, hintP: -1, timer: null, cancel: null, msg: t('repStartMsg') };
+    go('vsreplay');
+  }
+
+  function renderVsReplay() {
+    if (!R) { go('vsai'); return; }
+    var rec = findSavedGame(R.id);
+    if (!rec) { go('vsai'); return; }
+    R.rec = rec;
+    var lv = AI.getLevel(rec.level), total = (rec.moves || []).length;
+    var st = replayBuildAt(rec, R.step);
+    R.st = st;
+    screen.innerHTML =
+      '<div class="header-row"><button class="btn small gray" id="rBack">' + t('back') + '</button>' +
+      '<h2>🔍 ' + t('repTitle') + ' · ' + lv.icon + ' ' + L(lv) + ' (' + rec.size + '×' + rec.size + ')</h2>' +
+      '<span class="pill blue" id="rStepPill">' + t('repStepInfo', { a: R.step, b: total }) + '</span></div>' +
+      '<div class="play"><div class="board-wrap" id="rBoardWrap"></div>' +
+      '<div class="panel">' +
+      '<div class="card goal-card">' +
+        '<div class="meta" style="margin-top:0">' +
+          '<span class="pill">' + rec.date + '</span>' +
+          '<span class="pill">' + (rec.human === 1 ? t('playBlack') : t('playWhite')) + '</span>' +
+          (rec.result ? '<span class="pill green">' + rec.result + '</span>' : '<span class="pill">' + t('sgUnfinished') + '</span>') +
+          '<span class="pill blue" id="rCapPill">⚫ ' + t('vsCap', { n: st.caps[1] }) + ' / ⚪ ' + t('vsCap', { n: st.caps[2] }) + '</span>' +
+        '</div>' +
+        '<input type="range" class="rep-slider" id="rSlider" min="0" max="' + total + '" value="' + R.step + '">' +
+        '<div class="rep-nav">' +
+          '<button class="btn gray" id="rFirst" title="Start">⏮️</button>' +
+          '<button class="btn gray" id="rPrev" title="Prev">⬅️</button>' +
+          '<button class="btn mint" id="rPlay">' + (R.timer ? '⏸️' : '▶️') + '</button>' +
+          '<button class="btn gray" id="rNext" title="Next">➡️</button>' +
+          '<button class="btn gray" id="rLast" title="End">⏭️</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mascot-row"><div class="mascot" id="rMascot">' + mascotE() + '</div><div class="bubble" id="rBubble"></div></div>' +
+      '<div class="controls">' +
+        '<button class="btn sun" id="rHint">' + t('repAiBest') + '</button>' +
+        '<button class="btn sky" id="rEst">' + t('vsEstBtn') + '</button>' +
+        '<button class="btn mint" id="rBranch">' + t('repBranch') + '</button>' +
+        '<button class="btn gray" id="rNums">' + t('repNums') + ': ' + (R.showNums ? t('on') : t('off')) + '</button>' +
+        '<button class="btn gray" id="rSgf" style="grid-column:span 2">' + t('sgSgf') + ' (Standard .sgf)</button>' +
+      '</div>' +
+      '<div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:6px">' + t('repNoteLbl') + '</div>' +
+        '<textarea id="rNote" class="note-box" placeholder="' + t('repNotePh') + '"></textarea></div>' +
+      '</div></div>';
+
+    var nb = $('#rNote');
+    nb.value = rec.note || '';
+    nb.oninput = function () { rec.note = nb.value; persist(); };
+
+    function setStep(ns) {
+      if (R.cancel) { R.cancel(); R.cancel = null; }
+      R.step = Math.max(0, Math.min(total, ns));
+      R.est = null; R.hintP = -1;
+      R.st = replayBuildAt(rec, R.step);
+      $('#rSlider').value = R.step;
+      $('#rStepPill').textContent = t('repStepInfo', { a: R.step, b: total });
+      var cp = $('#rCapPill');
+      if (cp) cp.textContent = '⚫ ' + t('vsCap', { n: R.st.caps[1] }) + ' / ⚪ ' + t('vsCap', { n: R.st.caps[2] });
+      drawReplayBoard();
+    }
+    function stopAuto() { if (R.timer) { clearInterval(R.timer); R.timer = null; var b = $('#rPlay'); if (b) b.textContent = '▶️'; } }
+
+    $('#rBack').onclick = function () { stopAuto(); sfx('tap'); go('vsai'); };
+    $('#rFirst').onclick = function () { stopAuto(); sfx('tap'); setStep(0); };
+    $('#rPrev').onclick = function () { stopAuto(); sfx('tap'); setStep(R.step - 1); };
+    $('#rNext').onclick = function () { stopAuto(); sfx('tap'); setStep(R.step + 1); };
+    $('#rLast').onclick = function () { stopAuto(); sfx('tap'); setStep(total); };
+    $('#rSlider').oninput = function (e) { stopAuto(); setStep(+e.target.value); };
+    $('#rPlay').onclick = function () {
+      if (R.timer) { stopAuto(); return; }
+      if (R.step >= total) setStep(0);
+      $('#rPlay').textContent = '⏸️';
+      R.timer = setInterval(function () {
+        if (!R || R.step >= total) { stopAuto(); return; }
+        sfx('stone');
+        setStep(R.step + 1);
+      }, 650);
+    };
+    $('#rNums').onclick = function () { sfx('tap'); R.showNums = !R.showNums; $('#rNums').textContent = t('repNums') + ': ' + (R.showNums ? t('on') : t('off')); drawReplayBoard(); };
+    $('#rEst').onclick = function () {
+      stopAuto(); sfx('tap');
+      if (R.est) { R.est = null; $('#rBubble').textContent = t('repStartMsg'); drawReplayBoard(); return; }
+      R.est = AI.estimateBoard(R.st.pos, rec.komi);
+      var d = Math.round(Math.abs(R.est.diff) * 2) / 2;
+      $('#rBubble').textContent = d < 1 ? t('vsEstEven') : (R.est.diff > 0 ? t('vsEstB', { n: d }) : t('vsEstW', { n: d }));
+      drawReplayBoard();
+    };
+    $('#rHint').onclick = function () {
+      stopAuto(); sfx('tap');
+      if (R.cancel) { R.cancel(); R.cancel = null; }
+      $('#rBubble').textContent = t('vsAiThink');
+      R.cancel = AI.chooseMoveAsync(R.st.pos, R.st.turn, 'd1', R.step, rec.komi, false, function (m, info) {
+        if (!R) return;
+        R.cancel = null;
+        if (m < 0) { R.hintP = -1; $('#rBubble').textContent = t('vsHintPass'); }
+        else { R.hintP = m; $('#rBubble').textContent = (R.st.turn === 1 ? '⚫ ' : '⚪ ') + (info ? '📖 ' + L(info) + ' · ' : '') + t('vsHintSay'); }
+        drawReplayBoard();
+      });
+    };
+    $('#rBranch').onclick = function () {
+      stopAuto(); sfx('tap');
+      toast(t('repBranched', { n: R.step }));
+      resumeSavedGame(rec, R.step);
+    };
+    $('#rSgf').onclick = function () { sfx('tap'); exportGameSgf(rec); };
+
+    $('#rBubble').textContent = R.msg;
+    drawReplayBoard();
+  }
+
+  function drawReplayBoard() {
+    var wrap = $('#rBoardWrap'); if (!wrap || !R || !R.st) return;
+    var size = R.rec.size, cells = R.st.pos.cells, nums = R.st.nums, last = R.st.last;
+    var pad = size === 19 ? 11 : 10, u = 10;
+    var W = (size - 1) * u + pad * 2, H = W;
+    var X = function (c) { return pad + c * u; }, Y = function (r) { return pad + r * u; };
+    var letters = 'ABCDEFGHJKLMNOPQRST';
+    var fs = size === 19 ? 4.3 : (size === 13 ? 4.0 : 3.6);
+    var s = '<svg id="board" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><radialGradient id="gB" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#6b6b6b"/><stop offset=".45" stop-color="#2a2a2a"/><stop offset="1" stop-color="#050505"/></radialGradient>' +
+      '<radialGradient id="gW" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f0f0ea"/><stop offset="1" stop-color="#c9c6bd"/></radialGradient>' +
+      '<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx=".4" dy=".6" stdDeviation=".4" flood-opacity=".42"/></filter></defs>' +
+      '<rect class="bg" x="0" y="0" width="' + W + '" height="' + H + '" rx="3"/>';
+    var r, c;
+    for (r = 0; r < size; r++) {
+      s += '<line class="ln" x1="' + X(0) + '" y1="' + Y(r) + '" x2="' + X(size - 1) + '" y2="' + Y(r) + '" stroke-width="' + (r === 0 || r === size - 1 ? .55 : .28) + '"/>';
+      s += '<text class="coord" x="' + (pad * 0.42) + '" y="' + (Y(r) + fs * 0.35) + '" font-size="' + fs + '" text-anchor="middle">' + (size - r) + '</text>';
+    }
+    for (c = 0; c < size; c++) {
+      s += '<line class="ln" x1="' + X(c) + '" y1="' + Y(0) + '" x2="' + X(c) + '" y2="' + Y(size - 1) + '" stroke-width="' + (c === 0 || c === size - 1 ? .55 : .28) + '"/>';
+      s += '<text class="coord" x="' + X(c) + '" y="' + (H - pad * 0.25) + '" font-size="' + fs + '" text-anchor="middle">' + letters[c] + '</text>';
+    }
+    hoshiList(size).forEach(function (h) { s += '<circle class="hoshi" cx="' + X(h[1]) + '" cy="' + Y(h[0]) + '" r="' + (size === 19 ? 1.05 : 0.9) + '"/>'; });
+    var terr = R.est ? R.est.owner : null;
+    for (r = 0; r < size; r++) for (c = 0; c < size; c++) {
+      var p = r * size + c, col = cells[p];
+      if (col) {
+        s += '<circle class="stone" cx="' + X(c) + '" cy="' + Y(r) + '" r="' + (u * .46) + '" fill="url(#g' + (col === 1 ? 'B' : 'W') + ')" filter="url(#sh)"/>';
+        if (R.showNums && nums[p]) {
+          var n = nums[p];
+          var nfs = n >= 100 ? 3.1 : (n >= 10 ? 3.8 : 4.3);
+          s += '<text class="mnum" x="' + X(c) + '" y="' + Y(r) + '" font-size="' + nfs + '" fill="' + (p === last ? '#ff7a59' : (col === 1 ? '#fff' : '#222')) + '">' + n + '</text>';
+        } else if (p === last) {
+          s += '<circle cx="' + X(c) + '" cy="' + Y(r) + '" r="1.7" fill="none" stroke="' + (col === 1 ? '#fff' : '#333') + '" stroke-width=".6"/>';
+        }
+      } else if (terr) {
+        var tv = terr[p];
+        if (tv > 0.35) s += '<rect x="' + (X(c) - 1.6) + '" y="' + (Y(r) - 1.6) + '" width="3.2" height="3.2" rx=".6" fill="#111" opacity=".6"/>';
+        else if (tv < -0.35) s += '<rect x="' + (X(c) - 1.6) + '" y="' + (Y(r) - 1.6) + '" width="3.2" height="3.2" rx=".6" fill="#fff" stroke="#333" stroke-width=".35" opacity=".7"/>';
+      }
+    }
+    if (R.hintP >= 0) {
+      var hr = Math.floor(R.hintP / size), hc = R.hintP % size;
+      s += '<circle cx="' + X(hc) + '" cy="' + Y(hr) + '" r="4.2" fill="rgba(255,201,60,.38)" stroke="#ff9800" stroke-width=".8"><animate attributeName="r" values="3;5.2;3" dur="1.1s" repeatCount="indefinite"/></circle>';
+    }
+    s += '</svg>';
+    wrap.innerHTML = s;
   }
 
   /* ================= Joseki Dojo (定式专项训练) ================= */
@@ -1893,6 +2232,7 @@
     if (current === 'play' && G) { G.msg = t('intro_' + G.prob.goal); updateTop(); renderPlay(); }
     else if (current === 'jplay' && J) { updateTop(); renderJosekiPlay(); }
     else if (current === 'vsgame' && V) { updateTop(); renderVsGame(); }
+    else if (current === 'vsreplay' && R) { updateTop(); renderVsReplay(); }
     else go(current === 'level' ? 'map' : current);
   };
   $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });

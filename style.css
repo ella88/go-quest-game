@@ -268,3 +268,15 @@ h1, h2, h3 { margin: .2em 0 .4em; }
 .jos-card .jc-ft { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
 .jos-opts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 #board .mnum { font-family: ui-sans-serif, system-ui, sans-serif; font-weight: 900; pointer-events: none; text-anchor: middle; dominant-baseline: central; }
+
+/* ---------- saved games & replay ---------- */
+.sg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+.sg-card { position: relative; background: #fff; border-radius: 20px; padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; }
+.sg-card .sg-top { font-size: 12px; color: #8a776e; padding-right: 28px; display: flex; gap: 8px; flex-wrap: wrap; }
+.sg-card .sg-nm { font-size: 16px; font-weight: 900; color: var(--text); }
+.sg-card .sg-note { font-size: 13px; color: #6b5a52; background: #fff8ee; border-radius: 10px; padding: 6px 9px; white-space: pre-wrap; word-break: break-word; }
+.sg-card .sg-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.rep-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.rep-nav .btn { padding: 9px 4px; font-size: 16px; }
+.rep-slider { width: 100%; accent-color: var(--accent); margin: 6px 0 2px; cursor: pointer; }
+.note-box { width: 100%; min-height: 68px; border-radius: 14px; border: 2px solid #eadbd0; padding: 8px 10px; font-family: inherit; font-size: 14px; resize: vertical; color: var(--text); background: #fff; }
