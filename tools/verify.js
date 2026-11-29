@@ -55,3 +55,17 @@ window.GO_LEVELS.forEach(function (level) {
   });
 });
 print('checked ' + total + ', problems with flags: ' + bad);
+if (!only) {
+  var seenIds = {}, dupes = [], missing = [], appSrc = '', locked = [];
+  window.GO_LEVELS.forEach(function (lv) {
+    lv.problems.forEach(function (p) { if (seenIds[p.id]) dupes.push(p.id); seenIds[p.id] = 1; });
+  });
+  try { locked = JSON.parse(readFile('tools/ids-lock.json')); } catch (e) { }
+  locked.forEach(function (id) { if (!seenIds[id]) missing.push(id); });
+  try { appSrc = readFile('app.js'); } catch (e) { }
+  var saveOk = appSrc.indexOf("SAVE_KEY = 'goKidsQuest.v1'") >= 0 && appSrc.indexOf("'goKidsQuestDB'") >= 0;
+  if (dupes.length) { bad++; print('!! SAVE-COMPAT: duplicate problem IDs: ' + dupes.join(',')); }
+  if (missing.length) { bad++; print('!! SAVE-COMPAT: removed/renamed locked IDs: ' + missing.slice(0, 10).join(',')); }
+  if (!saveOk) { bad++; print('!! SAVE-COMPAT: SAVE_KEY or IndexedDB name changed in app.js'); }
+  if (!dupes.length && !missing.length && saveOk) print('ok SAVE-COMPAT: SAVE_KEY, IndexedDB, and all ' + locked.length + ' locked IDs intact');
+}

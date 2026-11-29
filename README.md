@@ -12,8 +12,15 @@ If your browser blocks local files, run `ruby tools/serve.rb` and open http://12
 - 💡 Hint shows a glowing point (max 2 ⭐). 📖 Answer plays the whole solution (max 1 ⭐).
 - Rewards: 1–3 stars per problem, coins, streak bonuses, a daily chest (5 problems a day),
   22 badges, rank titles (🌱 → 👑), and a shop with buddies (🐼🐯🦊🐲🦄…) and board skins.
-- Parent settings (⚙️): language 中文/English, sound, unlock all levels, reset progress.
-- Progress is saved in the browser's localStorage.
+- Parent settings (⚙️): language 中文/English, sound, auto-star mistakes, unlock all levels, Export/Import backup file & backup code, reset progress.
+- Progress is saved automatically in `localStorage` (`goKidsQuest.v1`) and mirrored to `IndexedDB` (`goKidsQuestDB`).
+
+## Save Compatibility Rules (for future updates)
+To guarantee that future updates deployed to https://ella88.github.io/go-quest-game/ never lose player progress:
+1. **Never rename** `SAVE_KEY` (`goKidsQuest.v1`) or the IndexedDB store (`goKidsQuestDB` / `kv` / `save`).
+2. **Always default/migrate** any new save fields gracefully inside `normalizeSave()` in `app.js`.
+3. **Never delete or rename** existing problem IDs in `problems.js` or `problems2.js` (locked in `tools/ids-lock.json` and checked by `./tools/verify.sh`). Always append new problems with fresh unique IDs (e.g. in a new `problems3.js` file).
+4. **Bump the `?v=` query param** in `index.html` whenever `app.js` or `style.css` changes so browsers load the latest code cleanly.
 
 ## Books & Levels (649 problems, 34 chapters)
 
