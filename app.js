@@ -54,7 +54,7 @@
       sz9: '9×9 快速对局', sz13: '13×13 中盘实战', sz19: '19×19 标准大盘',
       playBlack: '⚫ 执黑先行', playWhite: '⚪ 执白后行', hcap0: '分先 (白贴6.5目)', hcapN: '让 {n} 子',
       vsStart: '⚔️ 开始对局', vsResume: '▶️ 继续刚才的对局', vsWins: '胜 {n} 局', vsReward: '胜 +{n} 🪙',
-      vsYourTurn: '轮到你下棋啦！', vsAiThink: '🤖 电脑思考中…', vsAiPass: '电脑停了一手（Pass），轮到你啦！如果你也觉得下完了，点「⏭️ 停一手」数子。',
+      vsYourTurn: '轮到你下棋啦！', vsAiThink: '🤖 电脑思考中…', vsJosekiTag: '📖 {name}！轮到你啦～', vsAiPass: '电脑停了一手（Pass），轮到你啦！如果你也觉得下完了，点「⏭️ 停一手」数子。',
       vsYouPass: '你停了一手（Pass）…', vsMoveN: '第 {n} 手', vsCap: '提子 {n}', vsYou: '你', vsComp: '电脑',
       vsHintBtn: '💡 支招', vsEstBtn: '📊 形势判断', vsPassBtn: '⏭️ 停一手', vsScoreBtn: '🏁 终局数子', vsResignBtn: '🏳️ 认输', vsUndoBtn: '↩️ 悔棋',
       vsHintSay: '试试闪光的地方！', vsHintPass: '现在棋盘差不多下满啦，可以停一手数子！',
@@ -113,7 +113,7 @@
       sz9: '9×9 Quick', sz13: '13×13 Medium', sz19: '19×19 Full Board',
       playBlack: '⚫ Play Black', playWhite: '⚪ Play White', hcap0: 'Even (6.5 komi)', hcapN: '{n} stones',
       vsStart: '⚔️ Start Game', vsResume: '▶️ Resume game', vsWins: '{n} wins', vsReward: 'Win +{n} 🪙',
-      vsYourTurn: 'Your turn!', vsAiThink: '🤖 Computer is thinking…', vsAiPass: 'Computer passed! Your turn — tap "⏭️ Pass" too if the game is finished.',
+      vsYourTurn: 'Your turn!', vsAiThink: '🤖 Computer is thinking…', vsJosekiTag: '📖 {name}! Your turn.', vsAiPass: 'Computer passed! Your turn — tap "⏭️ Pass" too if the game is finished.',
       vsYouPass: 'You passed…', vsMoveN: 'Move {n}', vsCap: 'Captures: {n}', vsYou: 'You', vsComp: 'AI',
       vsHintBtn: '💡 Hint', vsEstBtn: '📊 Estimate', vsPassBtn: '⏭️ Pass', vsScoreBtn: '🏁 Score', vsResignBtn: '🏳️ Resign', vsUndoBtn: '↩️ Undo',
       vsHintSay: 'Try the glowing point!', vsHintPass: 'The board looks finished — you can Pass to score!',
@@ -1361,14 +1361,15 @@
     sayVs(t('vsAiThink'), 'think');
     drawVsControls();
     var humanPassed = V.passes > 0;
-    V.cancel = AI.chooseMoveAsync(V.pos, V.ai, V.level, V.moveNum, V.komi, humanPassed, function (m) {
+    V.cancel = AI.chooseMoveAsync(V.pos, V.ai, V.level, V.moveNum, V.komi, humanPassed, function (m, info) {
       if (!V || V.state !== 'ai') return;
       V.cancel = null;
       applyVsMove(m, V.ai);
       if (V.passes >= 2) { drawVsBoard(); enterScoring(); return; }
       V.state = 'play';
       drawVsBoard();
-      sayVs(m < 0 ? t('vsAiPass') : t('vsYourTurn'), m < 0 ? 'think' : '');
+      var msg = m < 0 ? t('vsAiPass') : (info ? t('vsJosekiTag', { name: L(info) }) : t('vsYourTurn'));
+      sayVs(msg, m < 0 ? 'think' : '');
       drawVsControls();
     });
   }
@@ -1398,11 +1399,11 @@
     if (!V || V.state !== 'play' || V.turn !== V.human) return;
     V.state = 'ai';
     drawVsControls();
-    V.cancel = AI.chooseMoveAsync(V.pos, V.human, 'k5', V.moveNum, V.komi, false, function (m) {
+    V.cancel = AI.chooseMoveAsync(V.pos, V.human, 'd1', V.moveNum, V.komi, false, function (m, info) {
       if (!V) return;
       V.cancel = null; V.state = 'play';
       if (m < 0) { V.hintP = -1; sayVs(t('vsHintPass'), 'happy'); }
-      else { V.hintP = m; sayVs(t('vsHintSay'), 'happy'); }
+      else { V.hintP = m; sayVs((info ? '📖 ' + L(info) + ' · ' : '') + t('vsHintSay'), 'happy'); }
       drawVsBoard(); drawVsControls();
     });
   }
