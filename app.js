@@ -1,7 +1,7 @@
 /* 小棋童闯关 · Go Kids Quest — game UI */
 (function () {
   'use strict';
-  var GC = window.GoCore, LEVELS = window.GO_LEVELS;
+  var GC = window.GoCore, AI = window.GoAI, LEVELS = window.GO_LEVELS;
   var $ = function (s) { return document.querySelector(s); };
   var screen = $('#screen');
 
@@ -49,7 +49,22 @@
       codeModalCopy: '复制下面的进度码保存，或发到 iPad/手机上恢复：',
       codeModalPaste: '粘贴之前备份的进度码（GOQUEST1:... 或 JSON）：',
       restoreBtn: '✅ 恢复进度', restoredOk: '🎉 进度已恢复！', restoreFail: '❌ 进度码格式不对，请检查有没有复制完整。',
-      autoRestored: '♻️ 已从本地双重备份自动恢复进度！', gotIt: '知道了'
+      autoRestored: '♻️ 已从本地双重备份自动恢复进度！', gotIt: '知道了',
+      vsAi: '人机对弈', vsSub: '和不同水平的电脑下完整一盘围棋！', vsPickLv: '1. 选择电脑水平', vsPickSz: '2. 选择棋盘大小', vsPickSide: '3. 选择执子与让子',
+      sz9: '9×9 快速对局', sz13: '13×13 中盘实战', sz19: '19×19 标准大盘',
+      playBlack: '⚫ 执黑先行', playWhite: '⚪ 执白后行', hcap0: '分先 (白贴6.5目)', hcapN: '让 {n} 子',
+      vsStart: '⚔️ 开始对局', vsResume: '▶️ 继续刚才的对局', vsWins: '胜 {n} 局', vsReward: '胜 +{n} 🪙',
+      vsYourTurn: '轮到你下棋啦！', vsAiThink: '🤖 电脑思考中…', vsAiPass: '电脑停了一手（Pass），轮到你啦！如果你也觉得下完了，点「⏭️ 停一手」数子。',
+      vsYouPass: '你停了一手（Pass）…', vsMoveN: '第 {n} 手', vsCap: '提子 {n}', vsYou: '你', vsComp: '电脑',
+      vsHintBtn: '💡 支招', vsEstBtn: '📊 形势判断', vsPassBtn: '⏭️ 停一手', vsScoreBtn: '🏁 终局数子', vsResignBtn: '🏳️ 认输', vsUndoBtn: '↩️ 悔棋',
+      vsHintSay: '试试闪光的地方！', vsHintPass: '现在棋盘差不多下满啦，可以停一手数子！',
+      vsEstB: '📊 形势判断：黑棋领先约 {n} 目', vsEstW: '📊 形势判断：白棋领先约 {n} 目', vsEstEven: '📊 形势判断：双方势均力敌！',
+      vsScoreHelp: '进入终局数子！淡色的是电脑判断的死子，点击任意棋子可以切换死/活。确认无误后点下面按钮结算。',
+      vsConfirmScore: '✅ 确认数子结算', vsResumePlay: '↩️ 继续下棋',
+      vsWinTitle: '🎉 恭喜你赢啦！', vsLoseTitle: '👏 下得真棒！继续加油！',
+      vsScoreLine: '⚫ 黑 {b} 目  vs  ⚪ 白 {w} 目（含贴 {k} 目）',
+      vsResignConfirm: '确定要认输吗？', vsResignLose: '你选择了认输，下一盘再战！',
+      vsAgain: '🔁 再来一局', vsLobby: '🤖 换个难度', vsPlayCoins: '🪙 +{n} 完赛鼓励金币'
     },
     en: {
       appName: 'Go Kids Quest', start: 'Start!', cont: 'Continue', rand: 'Random Drill', map: 'Level Map', badges: 'My Badges', shop: 'Treasure Shop', settings: 'Parent Settings',
@@ -93,7 +108,22 @@
       codeModalCopy: 'Copy this backup code to save or transfer to another device:',
       codeModalPaste: 'Paste your backup code (GOQUEST1:... or JSON):',
       restoreBtn: '✅ Restore', restoredOk: '🎉 Progress restored!', restoreFail: '❌ Invalid backup code or file. Please check you copied all of it.',
-      autoRestored: '♻️ Progress auto-restored from IndexedDB backup!', gotIt: 'Got it'
+      autoRestored: '♻️ Progress auto-restored from IndexedDB backup!', gotIt: 'Got it',
+      vsAi: 'Play vs AI', vsSub: 'Play a full game of Go against different computer levels!', vsPickLv: '1. Choose computer level', vsPickSz: '2. Choose board size', vsPickSide: '3. Color & handicap',
+      sz9: '9×9 Quick', sz13: '13×13 Medium', sz19: '19×19 Full Board',
+      playBlack: '⚫ Play Black', playWhite: '⚪ Play White', hcap0: 'Even (6.5 komi)', hcapN: '{n} stones',
+      vsStart: '⚔️ Start Game', vsResume: '▶️ Resume game', vsWins: '{n} wins', vsReward: 'Win +{n} 🪙',
+      vsYourTurn: 'Your turn!', vsAiThink: '🤖 Computer is thinking…', vsAiPass: 'Computer passed! Your turn — tap "⏭️ Pass" too if the game is finished.',
+      vsYouPass: 'You passed…', vsMoveN: 'Move {n}', vsCap: 'Captures: {n}', vsYou: 'You', vsComp: 'AI',
+      vsHintBtn: '💡 Hint', vsEstBtn: '📊 Estimate', vsPassBtn: '⏭️ Pass', vsScoreBtn: '🏁 Score', vsResignBtn: '🏳️ Resign', vsUndoBtn: '↩️ Undo',
+      vsHintSay: 'Try the glowing point!', vsHintPass: 'The board looks finished — you can Pass to score!',
+      vsEstB: '📊 Estimate: Black ahead by ~{n} pts', vsEstW: '📊 Estimate: White ahead by ~{n} pts', vsEstEven: '📊 Estimate: Very close game!',
+      vsScoreHelp: 'Scoring mode! Faded stones are marked dead — tap any group to toggle dead/alive, then confirm.',
+      vsConfirmScore: '✅ Confirm Score', vsResumePlay: '↩️ Keep Playing',
+      vsWinTitle: '🎉 You Won!', vsLoseTitle: '👏 Great Game!',
+      vsScoreLine: '⚫ Black {b}  vs  ⚪ White {w} (incl. {k} komi)',
+      vsResignConfirm: 'Really resign this game?', vsResignLose: 'You resigned — let\'s try another game!',
+      vsAgain: '🔁 Play Again', vsLobby: '🤖 Change Level', vsPlayCoins: '🪙 +{n} game coins'
     }
   };
   function t(k, v) {
@@ -108,7 +138,7 @@
   var SAVE_KEY = 'goKidsQuest.v1';
   var DEFAULT = { lang: 'zh', sound: true, stars: {}, coins: 0, coinsEarned: 0, streak: 0, bestStreak: 0, badges: {},
     owned: { mascot: ['panda'], theme: ['wood'] }, mascot: 'panda', theme: 'wood', daily: { date: '', count: 0, claimed: false }, dailyDone: 0, unlockAll: false, bought: 0,
-    wrongBook: {}, autoStar: true, wrongConquered: 0, updatedAt: 0 };
+    wrongBook: {}, autoStar: true, wrongConquered: 0, vsStats: { played: 0, won: 0, byLevel: {} }, updatedAt: 0 };
   function normalizeSave(s) {
     var d = JSON.parse(JSON.stringify(DEFAULT));
     if (s && typeof s === 'object') Object.keys(s).forEach(function (k) { if (s[k] !== undefined) d[k] = s[k]; });
@@ -121,6 +151,8 @@
     if (!d.wrongBook || typeof d.wrongBook !== 'object') d.wrongBook = {};
     if (d.autoStar === undefined) d.autoStar = true;
     if (!d.wrongConquered) d.wrongConquered = 0;
+    if (!d.vsStats || typeof d.vsStats !== 'object') d.vsStats = { played: 0, won: 0, byLevel: {} };
+    if (!d.vsStats.byLevel || typeof d.vsStats.byLevel !== 'object') d.vsStats.byLevel = {};
     return d;
   }
   function hasProgress(s) {
@@ -313,7 +345,10 @@
     { id: 'daily7', ic: '🗓️', zh: '坚持一周', en: 'One Week', dzh: '完成 7 次今日任务', den: 'Finish 7 daily quests', ok: function () { return save.dailyDone >= 7; } },
     { id: 'rich', ic: '💰', zh: '小富翁', en: 'Rich Kid', dzh: '累计赚到 300 金币', den: 'Earn 300 coins in total', ok: function () { return save.coinsEarned >= 300; } },
     { id: 'shopper', ic: '🛍️', zh: '购物达人', en: 'Shopper', dzh: '在商店买一件宝物', den: 'Buy something in the shop', ok: function () { return save.bought >= 1; } },
-    { id: 'wrong5', ic: '📝', zh: '错题克星', en: 'Mistake Buster', dzh: '独立攻克 5 次错题集里的题', den: 'Solve 5 Wrong Book puzzles cleanly', ok: function () { return save.wrongConquered >= 5; } }
+    { id: 'wrong5', ic: '📝', zh: '错题克星', en: 'Mistake Buster', dzh: '独立攻克 5 次错题集里的题', den: 'Solve 5 Wrong Book puzzles cleanly', ok: function () { return save.wrongConquered >= 5; } },
+    { id: 'aiFirst', ic: '🤖', zh: '初次对弈', en: 'First Match', dzh: '和电脑下完第一盘完整对局', den: 'Finish your first full game vs AI', ok: function () { return save.vsStats.played >= 1; } },
+    { id: 'aiWin', ic: '🏅', zh: '战胜电脑', en: 'AI Challenger', dzh: '在人机对弈中赢一盘', den: 'Win a full game against the AI', ok: function () { return save.vsStats.won >= 1; } },
+    { id: 'aiDan', ic: '🐉', zh: '高段棋士', en: 'Dan Victor', dzh: '在 1 段或 2 段对局中战胜电脑', den: 'Beat the 1-dan or 2-dan AI', ok: function () { return ((save.vsStats.byLevel.d1 || 0) + (save.vsStats.byLevel.d2 || 0)) >= 1; } }
   ];
   LEVELS.forEach(function (lv, li) {
     BADGES.push({ id: 'lv_' + lv.id, ic: lv.emoji, zh: lv.name.zh + ' 毕业', en: lv.name.en + ' graduate',
@@ -410,10 +445,13 @@
   function go(name, arg) {
     if (G && G.timer) { clearTimeout(G.timer); }
     if (name !== 'play') G = null;
+    if (V && V.cancel && name !== 'vsgame') { V.cancel(); V.cancel = null; }
     current = name;
     updateTop();
     if (name === 'home') renderHome();
     else if (name === 'map') renderMap();
+    else if (name === 'vsai') renderVsLobby();
+    else if (name === 'vsgame') renderVsGame();
     else if (name === 'wrong') renderWrong();
     else if (name === 'level') renderLevel(arg);
     else if (name === 'badges') renderBadges();
@@ -436,6 +474,7 @@
       '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px">' +
       '<button class="btn big" id="bStart">🚀 ' + t('start') + '</button>' +
       (firstUnsolved() && solvedCount() ? '<button class="btn big mint" id="bCont">▶️ ' + t('cont') + '</button>' : '') +
+      '<button class="btn big mint" id="bVsAi">🤖 ' + t('vsAi') + '</button>' +
       '<button class="btn big sky" id="bRand">🎲 ' + t('rand') + '</button>' +
       '<button class="btn big sun" id="bWrong">📝 ' + t('wrongBook') + (wrongCount() ? ' (' + wrongCount() + ')' : '') + '</button></div></div>' +
       '<div class="side-cards">' +
@@ -448,6 +487,7 @@
       '</div></div>';
     $('#bStart').onclick = function () { sfx('tap'); go('map'); };
     var bc = $('#bCont'); if (bc) bc.onclick = function () { var x = firstUnsolved(); if (x) startProblem(x.li, x.pi); };
+    $('#bVsAi').onclick = function () { sfx('tap'); go('vsai'); };
     $('#bRand').onclick = function () { sfx('tap'); startRandom(null); };
     $('#bWrong').onclick = function () { sfx('tap'); go('wrong'); };
   }
@@ -1037,13 +1077,407 @@
     };
   }
 
+  /* ================= vs AI full game ================= */
+  var V = null;
+  var vsCfg = { level: 'k8', size: 9, color: 1, handicap: 0 };
+
+  function renderVsLobby() {
+    var lvHtml = AI.LEVELS.map(function (lv) {
+      var wins = (save.vsStats && save.vsStats.byLevel && save.vsStats.byLevel[lv.id]) || 0;
+      return '<div class="ai-card ' + (vsCfg.level === lv.id ? 'on' : '') + '" data-alv="' + lv.id + '">' +
+        '<div class="ai-ic">' + lv.icon + '</div>' +
+        '<div class="ai-nm">' + L(lv) + '</div>' +
+        '<div class="ai-ds">' + (save.lang === 'zh' ? lv.descZh : lv.descEn) + '</div>' +
+        '<div class="ai-ft"><span>🏆 ' + t('vsWins', { n: wins }) + '</span><span>' + t('vsReward', { n: lv.reward }) + '</span></div></div>';
+    }).join('');
+    var szOpts = [[9, t('sz9')], [13, t('sz13')], [19, t('sz19')]].map(function (o) {
+      return '<button class="opt-pill ' + (vsCfg.size === o[0] ? 'on' : '') + '" data-asz="' + o[0] + '">' + o[1] + '</button>';
+    }).join('');
+    var colOpts = [[1, t('playBlack')], [2, t('playWhite')]].map(function (o) {
+      return '<button class="opt-pill ' + (vsCfg.color === o[0] ? 'on' : '') + '" data-acol="' + o[0] + '">' + o[1] + '</button>';
+    }).join('');
+    var hOpts = vsCfg.color === 1 ? [0, 2, 3, 4].map(function (h) {
+      return '<button class="opt-pill ' + (vsCfg.handicap === h ? 'on' : '') + '" data-ah="' + h + '">' + (h ? t('hcapN', { n: h }) : t('hcap0')) + '</button>';
+    }).join('') : '<span class="pill blue">' + t('hcap0') + '</span>';
+
+    screen.innerHTML =
+      '<div class="header-row"><h2>🤖 ' + t('vsAi') + '</h2><span class="pill">🏆 ' + t('vsWins', { n: save.vsStats.won || 0 }) + ' / ' + (save.vsStats.played || 0) + '</span></div>' +
+      '<div class="card">' +
+      '<p style="margin:0 0 12px;color:#6b5a52;font-size:15px">' + t('vsSub') + '</p>' +
+      '<h3>' + t('vsPickLv') + '</h3><div class="ai-grid">' + lvHtml + '</div>' +
+      '<h3>' + t('vsPickSz') + '</h3><div class="opt-row">' + szOpts + '</div>' +
+      '<h3>' + t('vsPickSide') + '</h3><div class="opt-row">' + colOpts + '</div>' +
+      '<div class="opt-row">' + hOpts + '</div>' +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">' +
+      '<button class="btn big mint" id="vStart">' + t('vsStart') + '</button>' +
+      (V && V.state !== 'done' ? '<button class="btn big sky" id="vResume">' + t('vsResume') + '</button>' : '') +
+      '</div></div>';
+
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-alv]'), function (el) {
+      el.onclick = function () { sfx('tap'); vsCfg.level = el.getAttribute('data-alv'); renderVsLobby(); };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-asz]'), function (el) {
+      el.onclick = function () { sfx('tap'); vsCfg.size = +el.getAttribute('data-asz'); renderVsLobby(); };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-acol]'), function (el) {
+      el.onclick = function () {
+        sfx('tap'); vsCfg.color = +el.getAttribute('data-acol');
+        if (vsCfg.color === 2) vsCfg.handicap = 0;
+        renderVsLobby();
+      };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-ah]'), function (el) {
+      el.onclick = function () { sfx('tap'); vsCfg.handicap = +el.getAttribute('data-ah'); renderVsLobby(); };
+    });
+    $('#vStart').onclick = function () { sfx('tap'); startVsGame(); };
+    var vr = $('#vResume');
+    if (vr) vr.onclick = function () { sfx('tap'); go('vsgame'); if (V.state === 'ai' || (V.state === 'play' && V.turn !== V.human)) aiTurn(); };
+  }
+
+  function startVsGame() {
+    if (V && V.cancel) { V.cancel(); V.cancel = null; }
+    var h = vsCfg.color === 1 ? vsCfg.handicap : 0;
+    var komi = h >= 2 ? 0.5 : 6.5;
+    var pos = AI.startPosition(vsCfg.size, h);
+    V = {
+      level: vsCfg.level, size: vsCfg.size, human: vsCfg.color, ai: 3 - vsCfg.color, handicap: h, komi: komi,
+      pos: pos, turn: h >= 2 ? 2 : 1, hist: [], caps: { 1: 0, 2: 0 }, moveNum: 0, passes: 0,
+      last: -1, fresh: -1, gone: [], hintP: -1, est: null, dead: null, scoreObj: null,
+      state: 'play', cancel: null, msg: ''
+    };
+    V.msg = V.turn === V.human ? t('vsYourTurn') : t('vsAiThink');
+    go('vsgame');
+    if (V.turn === V.ai) aiTurn();
+  }
+
+  function sayVs(msg, mood) {
+    if (!V) return;
+    V.msg = msg;
+    var b = $('#vBubble'), m = $('#vMascot');
+    if (!b) return;
+    b.textContent = msg;
+    if (m) { m.className = 'mascot'; if (mood) { void m.offsetWidth; m.className = 'mascot ' + mood; } }
+  }
+
+  function renderVsGame() {
+    if (!V) { go('vsai'); return; }
+    var lv = AI.getLevel(V.level);
+    var bWho = V.human === 1 ? t('vsYou') : t('vsComp');
+    var wWho = V.human === 2 ? t('vsYou') : t('vsComp');
+    screen.innerHTML =
+      '<div class="header-row"><button class="btn small gray" id="vBack">' + t('back') + '</button>' +
+      '<h2>' + lv.icon + ' ' + L(lv) + ' · ' + V.size + '×' + V.size + '</h2>' +
+      '<span class="pill blue" id="vMovePill">' + t('vsMoveN', { n: V.moveNum }) + '</span></div>' +
+      '<div class="play"><div class="board-wrap" id="vBoardWrap"></div>' +
+      '<div class="panel">' +
+      '<div class="card goal-card"><div class="vs-players">' +
+        '<div class="vs-p ' + (V.turn === 1 && V.state !== 'done' ? 'turn' : '') + '" id="vp1"><div class="vp-name">⚫ ' + bWho + '</div><div class="vp-cap" id="vc1">' + t('vsCap', { n: V.caps[1] }) + '</div></div>' +
+        '<div class="vs-p ' + (V.turn === 2 && V.state !== 'done' ? 'turn' : '') + '" id="vp2"><div class="vp-name">⚪ ' + wWho + '</div><div class="vp-cap" id="vc2">' + t('vsCap', { n: V.caps[2] }) + '</div></div>' +
+      '</div><div class="meta" style="margin-top:8px"><span class="pill">' + (V.handicap >= 2 ? t('hcapN', { n: V.handicap }) : t('hcap0')) + '</span></div></div>' +
+      '<div id="vScoreBox" class="score-banner hidden"></div>' +
+      '<div class="mascot-row"><div class="mascot" id="vMascot">' + mascotE() + '</div><div class="bubble" id="vBubble"></div></div>' +
+      '<div class="controls" id="vControls"></div>' +
+      '</div></div>';
+    $('#vBack').onclick = function () { sfx('tap'); go('vsai'); };
+    drawVsBoard();
+    sayVs(V.msg, '');
+    drawVsControls();
+  }
+
+  function updateVsHeader() {
+    if (!V) return;
+    var mp = $('#vMovePill'); if (mp) mp.textContent = t('vsMoveN', { n: V.moveNum });
+    var c1 = $('#vc1'); if (c1) c1.textContent = t('vsCap', { n: V.caps[1] });
+    var c2 = $('#vc2'); if (c2) c2.textContent = t('vsCap', { n: V.caps[2] });
+    var p1 = $('#vp1'); if (p1) p1.className = 'vs-p' + (V.turn === 1 && V.state !== 'done' ? ' turn' : '');
+    var p2 = $('#vp2'); if (p2) p2.className = 'vs-p' + (V.turn === 2 && V.state !== 'done' ? ' turn' : '');
+  }
+
+  function drawVsControls() {
+    var c = $('#vControls'), sb = $('#vScoreBox');
+    if (!c || !V) return;
+    updateVsHeader();
+    if (V.state === 'score' && V.scoreObj) {
+      sb.classList.remove('hidden');
+      sb.innerHTML = '<div><b>' + t('vsScoreLine', { b: V.scoreObj.black, w: V.scoreObj.white, k: V.komi }) + '</b></div>' +
+        '<div style="font-size:13px;margin-top:4px">' + t('vsScoreHelp') + '</div>';
+      c.innerHTML = '<button class="btn mint" id="vConfirm" style="grid-column:span 2">' + t('vsConfirmScore') + '</button>' +
+        '<button class="btn gray" id="vKeepPlay" style="grid-column:span 2">' + t('vsResumePlay') + '</button>';
+      $('#vConfirm').onclick = function () { sfx('tap'); finishVsGame(0); };
+      $('#vKeepPlay').onclick = function () { sfx('tap'); V.state = 'play'; V.dead = null; V.scoreObj = null; V.passes = 0; sayVs(t('vsYourTurn'), ''); drawVsBoard(); drawVsControls(); };
+      return;
+    }
+    if (sb) sb.classList.add('hidden');
+    var busy = V.state === 'ai' || V.state === 'done';
+    c.innerHTML =
+      '<button class="btn sun" id="vHint">' + t('vsHintBtn') + '</button>' +
+      '<button class="btn sky" id="vEst">' + t('vsEstBtn') + '</button>' +
+      '<button class="btn gray" id="vUndo">' + t('vsUndoBtn') + '</button>' +
+      '<button class="btn gray" id="vPass">' + t('vsPassBtn') + '</button>' +
+      '<button class="btn mint" id="vScore">' + t('vsScoreBtn') + '</button>' +
+      '<button class="btn" id="vResign">' + t('vsResignBtn') + '</button>';
+    Array.prototype.forEach.call(c.querySelectorAll('button'), function (b) { b.disabled = busy; });
+    $('#vUndo').disabled = busy || !V.hist.length;
+    $('#vHint').onclick = vsHint;
+    $('#vEst').onclick = vsEstimate;
+    $('#vUndo').onclick = vsUndo;
+    $('#vPass').onclick = vsPass;
+    $('#vScore').onclick = function () { sfx('tap'); enterScoring(); };
+    $('#vResign').onclick = function () { if (confirm(t('vsResignConfirm'))) finishVsGame(V.human); };
+  }
+
+  function drawVsBoard() {
+    var wrap = $('#vBoardWrap'); if (!wrap || !V) return;
+    var size = V.size, cells = V.pos.cells;
+    var pad = size === 19 ? 11 : 10, u = 10;
+    var W = (size - 1) * u + pad * 2, H = W;
+    var X = function (c) { return pad + c * u; }, Y = function (r) { return pad + r * u; };
+    var letters = 'ABCDEFGHJKLMNOPQRST';
+    var fs = size === 19 ? 4.3 : (size === 13 ? 4.0 : 3.6);
+    var s = '<svg id="board" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><radialGradient id="gB" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#6b6b6b"/><stop offset=".45" stop-color="#2a2a2a"/><stop offset="1" stop-color="#050505"/></radialGradient>' +
+      '<radialGradient id="gW" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f0f0ea"/><stop offset="1" stop-color="#c9c6bd"/></radialGradient>' +
+      '<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx=".4" dy=".6" stdDeviation=".4" flood-opacity=".42"/></filter></defs>' +
+      '<rect class="bg" x="0" y="0" width="' + W + '" height="' + H + '" rx="3"/>';
+    var r, c;
+    for (r = 0; r < size; r++) {
+      s += '<line class="ln" x1="' + X(0) + '" y1="' + Y(r) + '" x2="' + X(size - 1) + '" y2="' + Y(r) + '" stroke-width="' + (r === 0 || r === size - 1 ? .55 : .28) + '"/>';
+      s += '<text class="coord" x="' + (pad * 0.42) + '" y="' + (Y(r) + fs * 0.35) + '" font-size="' + fs + '" text-anchor="middle">' + (size - r) + '</text>';
+    }
+    for (c = 0; c < size; c++) {
+      s += '<line class="ln" x1="' + X(c) + '" y1="' + Y(0) + '" x2="' + X(c) + '" y2="' + Y(size - 1) + '" stroke-width="' + (c === 0 || c === size - 1 ? .55 : .28) + '"/>';
+      s += '<text class="coord" x="' + X(c) + '" y="' + (H - pad * 0.25) + '" font-size="' + fs + '" text-anchor="middle">' + letters[c] + '</text>';
+    }
+    hoshiList(size).forEach(function (h) { s += '<circle class="hoshi" cx="' + X(h[1]) + '" cy="' + Y(h[0]) + '" r="' + (size === 19 ? 1.05 : 0.9) + '"/>'; });
+
+    // Territory markers (scoring mode or live estimate)
+    var terr = (V.state === 'score' && V.scoreObj) ? V.scoreObj.owner : (V.est ? V.est.owner : null);
+    for (r = 0; r < size; r++) for (c = 0; c < size; c++) {
+      var p = r * size + c, col = cells[p];
+      if (col) {
+        var isDead = V.state === 'score' && V.dead && V.dead[p];
+        s += '<circle class="stone' + (p === V.fresh ? ' pop' : '') + (isDead ? ' dead-stone' : '') + '" cx="' + X(c) + '" cy="' + Y(r) + '" r="' + (u * .46) + '" fill="url(#g' + (col === 1 ? 'B' : 'W') + ')" filter="url(#sh)"/>';
+        if (isDead) {
+          s += '<line x1="' + (X(c) - 2) + '" y1="' + (Y(r) - 2) + '" x2="' + (X(c) + 2) + '" y2="' + (Y(r) + 2) + '" stroke="#e53935" stroke-width=".9"/>' +
+            '<line x1="' + (X(c) + 2) + '" y1="' + (Y(r) - 2) + '" x2="' + (X(c) - 2) + '" y2="' + (Y(r) + 2) + '" stroke="#e53935" stroke-width=".9"/>';
+        } else if (p === V.last) {
+          s += '<circle cx="' + X(c) + '" cy="' + Y(r) + '" r="1.6" fill="none" stroke="' + (col === 1 ? '#fff' : '#333') + '" stroke-width=".6"/>';
+        }
+      }
+      if (terr) {
+        var tv = terr[p];
+        if (!col || (V.state === 'score' && V.dead && V.dead[p])) {
+          if (tv > 0.35) s += '<rect x="' + (X(c) - 1.6) + '" y="' + (Y(r) - 1.6) + '" width="3.2" height="3.2" rx=".6" fill="#111" opacity="' + (V.state === 'score' ? '.85' : '.6') + '"/>';
+          else if (tv < -0.35) s += '<rect x="' + (X(c) - 1.6) + '" y="' + (Y(r) - 1.6) + '" width="3.2" height="3.2" rx=".6" fill="#fff" stroke="#333" stroke-width=".35" opacity="' + (V.state === 'score' ? '.9' : '.7') + '"/>';
+        }
+      }
+    }
+    V.gone.forEach(function (g) {
+      var gr = Math.floor(g.p / size), gc = g.p % size;
+      s += '<circle class="stone fade" cx="' + X(gc) + '" cy="' + Y(gr) + '" r="' + (u * .46) + '" fill="url(#g' + (g.c === 1 ? 'B' : 'W') + ')"/>';
+    });
+    if (V.hintP >= 0) {
+      var hr = Math.floor(V.hintP / size), hc = V.hintP % size;
+      s += '<circle cx="' + X(hc) + '" cy="' + Y(hr) + '" r="4.2" fill="rgba(255,201,60,.38)" stroke="#ff9800" stroke-width=".8"><animate attributeName="r" values="3;5.2;3" dur="1.1s" repeatCount="indefinite"/></circle>';
+    }
+    s += '<circle id="vGhost" class="ghost" r="' + (u * .46) + '" cx="-50" cy="-50" fill="url(#g' + (V.human === 1 ? 'B' : 'W') + ')"/></svg>';
+    wrap.innerHTML = s;
+    V.gone = []; V.fresh = -1;
+    var svg = $('#board');
+    function pointAt(e) {
+      var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      var loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+      var cc = Math.round((loc.x - pad) / u), rr = Math.round((loc.y - pad) / u);
+      if (rr < 0 || rr >= size || cc < 0 || cc >= size) return -1;
+      if (Math.abs(loc.x - X(cc)) > u * .5 || Math.abs(loc.y - Y(rr)) > u * .5) return -1;
+      return rr * size + cc;
+    }
+    svg.addEventListener('click', function (e) { var p = pointAt(e); if (p >= 0) onVsPoint(p); });
+    svg.addEventListener('mousemove', function (e) {
+      var p = pointAt(e), gh = $('#vGhost');
+      if (!gh || p < 0 || V.state !== 'play' || V.turn !== V.human || V.pos.cells[p]) { if (gh) gh.setAttribute('cx', -50); return; }
+      gh.setAttribute('cx', X(p % size)); gh.setAttribute('cy', Y(Math.floor(p / size)));
+    });
+    svg.addEventListener('mouseleave', function () { var gh = $('#vGhost'); if (gh) gh.setAttribute('cx', -50); });
+  }
+
+  function vsSnapshot() {
+    return { pos: V.pos, turn: V.turn, caps: { 1: V.caps[1], 2: V.caps[2] }, moveNum: V.moveNum, passes: V.passes, last: V.last };
+  }
+
+  function applyVsMove(p, color) {
+    var prev = V.pos;
+    if (p < 0) {
+      V.pos = GC.passPos(prev);
+      V.passes++;
+      V.last = -1;
+      V.fresh = -1;
+      V.gone = [];
+    } else {
+      var ch = GC.play(prev, p, color);
+      if (!ch) return false;
+      V.pos = ch;
+      V.passes = 0;
+      V.last = p;
+      V.fresh = p;
+      V.gone = (ch.captured || []).map(function (q) { return { p: q, c: prev.cells[q] }; });
+      if (ch.captured.length) {
+        V.caps[color] += ch.captured.length;
+        setTimeout(function () { sfx('capture'); }, 110);
+      }
+      sfx('stone');
+    }
+    V.moveNum++;
+    V.turn = 3 - color;
+    V.hintP = -1;
+    V.est = null;
+    return true;
+  }
+
+  function onVsPoint(p) {
+    if (!V) return;
+    if (V.state === 'score') {
+      if (!V.pos.cells[p]) return;
+      var gi = GC.groupInfo(V.pos.cells, GC.geom(V.size), p);
+      var nv = V.dead[p] ? 0 : 1;
+      gi.stones.forEach(function (st) { V.dead[st] = nv; });
+      V.scoreObj = AI.scoreWithDead(V.pos, V.dead, V.komi);
+      sfx('tap');
+      drawVsBoard(); drawVsControls();
+      return;
+    }
+    if (V.state !== 'play' || V.turn !== V.human) return;
+    if (V.pos.cells[p]) { sayVs(t('occupied'), 'think'); return; }
+    var snap = vsSnapshot();
+    if (!applyVsMove(p, V.human)) { sfx('tap'); sayVs(t('illegal'), 'think'); return; }
+    V.hist.push(snap);
+    drawVsBoard();
+    aiTurn();
+  }
+
+  function aiTurn() {
+    if (!V || V.state === 'done' || V.state === 'score') return;
+    V.state = 'ai';
+    sayVs(t('vsAiThink'), 'think');
+    drawVsControls();
+    var humanPassed = V.passes > 0;
+    V.cancel = AI.chooseMoveAsync(V.pos, V.ai, V.level, V.moveNum, V.komi, humanPassed, function (m) {
+      if (!V || V.state !== 'ai') return;
+      V.cancel = null;
+      applyVsMove(m, V.ai);
+      if (V.passes >= 2) { drawVsBoard(); enterScoring(); return; }
+      V.state = 'play';
+      drawVsBoard();
+      sayVs(m < 0 ? t('vsAiPass') : t('vsYourTurn'), m < 0 ? 'think' : '');
+      drawVsControls();
+    });
+  }
+
+  function vsPass() {
+    if (!V || V.state !== 'play' || V.turn !== V.human) return;
+    V.hist.push(vsSnapshot());
+    applyVsMove(-1, V.human);
+    sfx('tap');
+    if (V.passes >= 2) { drawVsBoard(); enterScoring(); return; }
+    sayVs(t('vsYouPass'), 'think');
+    drawVsBoard();
+    aiTurn();
+  }
+
+  function vsUndo() {
+    if (!V || V.state === 'ai' || !V.hist.length) return;
+    var h = V.hist.pop();
+    V.pos = h.pos; V.turn = h.turn; V.caps = h.caps; V.moveNum = h.moveNum; V.passes = h.passes; V.last = h.last;
+    V.hintP = -1; V.est = null; V.state = 'play';
+    sfx('tap');
+    sayVs(t('vsYourTurn'), '');
+    drawVsBoard(); drawVsControls();
+  }
+
+  function vsHint() {
+    if (!V || V.state !== 'play' || V.turn !== V.human) return;
+    V.state = 'ai';
+    drawVsControls();
+    V.cancel = AI.chooseMoveAsync(V.pos, V.human, 'k5', V.moveNum, V.komi, false, function (m) {
+      if (!V) return;
+      V.cancel = null; V.state = 'play';
+      if (m < 0) { V.hintP = -1; sayVs(t('vsHintPass'), 'happy'); }
+      else { V.hintP = m; sayVs(t('vsHintSay'), 'happy'); }
+      drawVsBoard(); drawVsControls();
+    });
+  }
+
+  function vsEstimate() {
+    if (!V || V.state !== 'play') return;
+    sfx('tap');
+    if (V.est) { V.est = null; sayVs(t('vsYourTurn'), ''); drawVsBoard(); return; }
+    V.est = AI.estimateBoard(V.pos, V.komi);
+    var d = Math.round(Math.abs(V.est.diff) * 2) / 2;
+    if (d < 1) sayVs(t('vsEstEven'), 'think');
+    else sayVs(V.est.diff > 0 ? t('vsEstB', { n: d }) : t('vsEstW', { n: d }), 'think');
+    drawVsBoard();
+  }
+
+  function enterScoring() {
+    if (!V) return;
+    if (V.cancel) { V.cancel(); V.cancel = null; }
+    V.state = 'score';
+    V.est = null; V.hintP = -1;
+    V.dead = AI.guessDead(V.pos, V.komi);
+    V.scoreObj = AI.scoreWithDead(V.pos, V.dead, V.komi);
+    sayVs(t('vsScoreHelp'), 'think');
+    drawVsBoard(); drawVsControls();
+  }
+
+  function finishVsGame(resignedBy) {
+    if (!V) return;
+    if (V.cancel) { V.cancel(); V.cancel = null; }
+    V.state = 'done';
+    var lv = AI.getLevel(V.level);
+    var humanWon = false, scoreLine = '';
+    if (resignedBy) {
+      humanWon = resignedBy !== V.human;
+      scoreLine = t('vsResignLose');
+    } else {
+      var sc = V.scoreObj || AI.scoreWithDead(V.pos, V.dead, V.komi);
+      humanWon = V.human === 1 ? sc.diff > 0 : sc.diff < 0;
+      scoreLine = t('vsScoreLine', { b: sc.black, w: sc.white, k: V.komi });
+    }
+    var realGame = V.moveNum >= 10;
+    var coins = 0;
+    if (realGame) {
+      save.vsStats.played = (save.vsStats.played || 0) + 1;
+      if (humanWon) {
+        save.vsStats.won = (save.vsStats.won || 0) + 1;
+        save.vsStats.byLevel[V.level] = (save.vsStats.byLevel[V.level] || 0) + 1;
+        coins = lv.reward;
+      } else if (V.moveNum >= 12) {
+        coins = 5;
+      }
+      save.coins += coins; save.coinsEarned += coins;
+    }
+    var nb = checkBadges();
+    persist(); updateTop(); drawVsControls();
+    if (humanWon) { sfx('win'); confetti(); } else sfx('good');
+    modal('<div style="font-size:64px">' + (humanWon ? '🏆' : mascotE()) + '</div>' +
+      '<h2>' + (humanWon ? t('vsWinTitle') : t('vsLoseTitle')) + '</h2>' +
+      '<div class="reward-line">' + scoreLine + '</div>' +
+      (coins ? '<div class="reward-line">' + (humanWon ? t('coinsGot', { n: coins }) : t('vsPlayCoins', { n: coins })) + '</div>' : '') +
+      nb.map(function (b) { return '<div class="reward-line">' + t('newBadge') + b.ic + ' ' + (save.lang === 'zh' ? b.zh : b.en) + '</div>'; }).join('') +
+      '<div class="modal-actions"><button class="btn gray" id="mVsLobby">' + t('vsLobby') + '</button><button class="btn mint big" id="mVsAgain">' + t('vsAgain') + '</button></div>');
+    $('#mVsAgain').onclick = function () { closeModal(); startVsGame(); };
+    $('#mVsLobby').onclick = function () { closeModal(); go('vsai'); };
+  }
+
   /* ================= wiring ================= */
   Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) {
     b.onclick = function () { sfx('tap'); go(b.getAttribute('data-go')); };
   });
   $('#langBtn').onclick = function () {
     save.lang = save.lang === 'zh' ? 'en' : 'zh'; persist();
-    if (current === 'play' && G) { G.msg = t('intro_' + G.prob.goal); updateTop(); renderPlay(); } else go(current === 'level' ? 'map' : current);
+    if (current === 'play' && G) { G.msg = t('intro_' + G.prob.goal); updateTop(); renderPlay(); }
+    else if (current === 'vsgame' && V) { updateTop(); renderVsGame(); }
+    else go(current === 'level' ? 'map' : current);
   };
   $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
   window.GoKids = { start: startProblem, go: go, save: function () { return save; }, exportCode: function () { return encodeBackup(save); }, importCode: applyBackupText };
