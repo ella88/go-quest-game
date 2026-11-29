@@ -81,7 +81,10 @@
       repTitle: '棋局复盘', repNums: '🔢 显示手数', repAiBest: '💡 电脑建议', repBranch: '⚔️ 从这手重下',
       repNoteLbl: '📝 复盘反思笔记（自动保存）', repNotePh: '写下这盘棋的收获或失误，比如：第23手忘记补断…',
       repStepInfo: '第 {a} / {b} 手', repStartMsg: '拖动进度条或点按钮一步步复盘，也可以点「💡 电脑建议」看更好的下法！',
-      repBranched: '⚔️ 已从第 {n} 手重新开战！', repWinReview: '🔍 立刻复盘'
+      repBranched: '⚔️ 已从第 {n} 手重新开战！', repWinReview: '🔍 立刻复盘',
+      homeResumeVs: '▶️ 继续对局 (第 {n} 手)', homeSavedBtn: '📜 我的棋谱 ({n})',
+      ephemeralWarn: '⚠️ 检测到无痕模式或应用内浏览器，关闭页面后浏览器会清空进度！请改用普通 Chrome/Safari 打开，或在⚙️设置中导出备份。',
+      storageDetail: '已存：{s} 题 · {j} 定式 · {g} 盘棋谱'
     },
     en: {
       appName: 'Go Kids Quest', start: 'Start!', cont: 'Continue', rand: 'Random Drill', map: 'Level Map', badges: 'My Badges', shop: 'Treasure Shop', settings: 'Parent Settings',
@@ -157,7 +160,10 @@
       repTitle: 'Game Review', repNums: '🔢 Move #s', repAiBest: '💡 AI Suggest', repBranch: '⚔️ Play From Here',
       repNoteLbl: '📝 Reflection Note (auto-saved)', repNotePh: 'Write what you learned or missed in this game…',
       repStepInfo: 'Move {a} / {b}', repStartMsg: 'Step through moves to review, or tap "💡 AI Suggest" to see a stronger move!',
-      repBranched: '⚔️ Playing on from move {n}!', repWinReview: '🔍 Review Game'
+      repBranched: '⚔️ Playing on from move {n}!', repWinReview: '🔍 Review Game',
+      homeResumeVs: '▶️ Resume Game (Move {n})', homeSavedBtn: '📜 Saved Games ({n})',
+      ephemeralWarn: '⚠️ Private/Incognito or In-App browser detected — closing this window will clear saved data! Open in a regular Chrome/Safari window, or export a backup in Settings.',
+      storageDetail: 'Saved: {s} puzzles · {j} joseki · {g} games'
     }
   };
   function t(k, v) {
@@ -213,15 +219,34 @@
     } catch (e) { lsOk = false; }
     return normalizeSave(null);
   })();
-  var idbOk = false;
+  var idbOk = false, idbChecked = false, pendingIdbFlush = false;
+  var ephemeralSuspect = (function () {
+    try {
+      var ua = (navigator && navigator.userAgent) || '';
+      return /MicroMessenger|FBAN|FBAV|Instagram|Line\/|QQ\//i.test(ua);
+    } catch (e) { return false; }
+  })();
+  try {
+    if (navigator && navigator.storage) {
+      if (navigator.storage.persist) navigator.storage.persist().catch(function () { });
+      if (navigator.storage.estimate && /Chrome\//i.test((navigator.userAgent || '')) && !/Edg\//i.test(navigator.userAgent || '')) {
+        navigator.storage.estimate().then(function (est) {
+          if (est && est.quota && est.quota < 150 * 1024 * 1024) {
+            ephemeralSuspect = true;
+            updateStorageWarn();
+          }
+        }).catch(function () { });
+      }
+    }
+  } catch (e) { }
   function idbOpen(cb) {
     try {
-      if (!window.indexedDB) return;
+      if (!window.indexedDB) { idbChecked = true; return; }
       var req = indexedDB.open('goKidsQuestDB', 1);
       req.onupgradeneeded = function () { if (!req.result.objectStoreNames.contains('kv')) req.result.createObjectStore('kv'); };
       req.onsuccess = function () { idbOk = true; cb(req.result); };
-      req.onerror = function () { idbOk = false; };
-    } catch (e) { idbOk = false; }
+      req.onerror = function () { idbOk = false; idbChecked = true; };
+    } catch (e) { idbOk = false; idbChecked = true; }
   }
   function idbWrite(data) {
     idbOpen(function (db) {
@@ -233,18 +258,19 @@
       try {
         var tx = db.transaction('kv', 'readonly'), r = tx.objectStore('kv').get('save');
         r.onsuccess = function () { cb(r.result || null); };
-      } catch (e) { }
+        r.onerror = function () { cb(null); };
+      } catch (e) { cb(null); }
     });
   }
   var warnDismissed = false;
   function updateStorageWarn() {
     var el = $('#storageWarn'); if (!el) return;
-    if (lsOk || warnDismissed) { el.classList.add('hidden'); return; }
-    el.innerHTML = '<span>' + t('storageWarn') + '</span><button id="dismissWarn">' + t('gotIt') + '</button>';
+    if ((lsOk && !ephemeralSuspect) || warnDismissed) { el.classList.add('hidden'); return; }
+    el.innerHTML = '<span>' + (lsOk ? t('ephemeralWarn') : t('storageWarn')) + '</span><button id="dismissWarn">' + t('gotIt') + '</button>';
     el.classList.remove('hidden');
     var b = $('#dismissWarn'); if (b) b.onclick = function () { warnDismissed = true; el.classList.add('hidden'); };
   }
-  function persist() {
+  function persist(forceIdb) {
     save.updatedAt = Date.now();
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(save));
@@ -253,7 +279,8 @@
       lsOk = false;
       updateStorageWarn();
     }
-    idbWrite(JSON.parse(JSON.stringify(save)));
+    if (idbChecked || forceIdb) idbWrite(JSON.parse(JSON.stringify(save)));
+    else pendingIdbFlush = true;
   }
   function encodeBackup(obj) {
     return 'GOQUEST1:' + btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
@@ -494,7 +521,10 @@
     if (name !== 'play') G = null;
     if (J && J.timer) { clearTimeout(J.timer); J.timer = null; }
     if (name !== 'jplay') J = null;
-    if (V && V.cancel && name !== 'vsgame') { V.cancel(); V.cancel = null; }
+    if (V && name !== 'vsgame') {
+      if (V.cancel) { V.cancel(); V.cancel = null; }
+      if (V.moves && V.moves.length && V.state !== 'done') saveCurrentVsGame('', undefined, true);
+    }
     if (R && name !== 'vsreplay') { if (R.timer) { clearInterval(R.timer); R.timer = null; } if (R.cancel) { R.cancel(); R.cancel = null; } }
     current = name;
     updateTop();
@@ -518,9 +548,19 @@
     return null;
   }
 
+  function latestUnfinishedGame() {
+    var list = save.savedGames || [];
+    for (var i = 0; i < list.length; i++) {
+      var g = list[i];
+      if (g && g.won === null && !g.result && g.moves && g.moves.length > 0) return g;
+    }
+    return null;
+  }
+
   function renderHome() {
     var s = totalStars(), r = rankOf(s), nr = nextRank(s), dl = daily();
     var pct = nr ? Math.round((s - r.min) / (nr.min - r.min) * 100) : 100;
+    var unf = latestUnfinishedGame(), sgCnt = (save.savedGames || []).length;
     screen.innerHTML =
       '<div class="home">' +
       '<div class="card hero"><div class="mascot-big">' + mascotE() + '</div><h1>' + t('appName') + '</h1><p>' + t('hello') + '</p>' +
@@ -529,6 +569,8 @@
       (firstUnsolved() && solvedCount() ? '<button class="btn big mint" id="bCont">▶️ ' + t('cont') + '</button>' : '') +
       '<button class="btn big sky" id="bJoseki">📐 ' + t('josekiBtn') + '</button>' +
       '<button class="btn big mint" id="bVsAi">🤖 ' + t('vsAi') + '</button>' +
+      (unf ? '<button class="btn big sun" id="bResumeVs">' + t('homeResumeVs', { n: unf.moves.length }) + '</button>' : '') +
+      (sgCnt ? '<button class="btn big gray" id="bSavedGames">' + t('homeSavedBtn', { n: sgCnt }) + '</button>' : '') +
       '<button class="btn big sky" id="bRand">🎲 ' + t('rand') + '</button>' +
       '<button class="btn big sun" id="bWrong">📝 ' + t('wrongBook') + (wrongCount() ? ' (' + wrongCount() + ')' : '') + '</button></div></div>' +
       '<div class="side-cards">' +
@@ -543,6 +585,8 @@
     var bc = $('#bCont'); if (bc) bc.onclick = function () { var x = firstUnsolved(); if (x) startProblem(x.li, x.pi); };
     $('#bJoseki').onclick = function () { sfx('tap'); go('joseki'); };
     $('#bVsAi').onclick = function () { sfx('tap'); go('vsai'); };
+    var brv = $('#bResumeVs'); if (brv && unf) brv.onclick = function () { sfx('tap'); resumeSavedGame(unf, unf.moves.length); };
+    var bsg = $('#bSavedGames'); if (bsg) bsg.onclick = function () { sfx('tap'); go('vsai'); };
     $('#bRand').onclick = function () { sfx('tap'); startRandom(null); };
     $('#bWrong').onclick = function () { sfx('tap'); go('wrong'); };
   }
@@ -708,8 +752,11 @@
   }
 
   function renderSettings() {
+    var stBadge = !lsOk ? ('<span class="pill red">' + t('storageBadShort') + '</span>')
+      : (ephemeralSuspect ? '<span class="pill red">' + t('storageBadShort') + '</span>' : '<span class="pill green">' + t('storageOk') + '</span>');
+    var stInfo = t('storageDetail', { s: solvedCount(), j: josekiSolvedCount(), g: (save.savedGames || []).length });
     screen.innerHTML = '<div class="card" style="max-width:640px;margin:0 auto"><h2>⚙️ ' + t('settings') + '</h2>' +
-      '<div class="settings-row"><span>' + t('storageStatus') + '</span><span class="pill ' + (lsOk ? 'green' : 'red') + '">' + (lsOk ? t('storageOk') : t('storageBadShort')) + '</span></div>' +
+      '<div class="settings-row settings-stack"><span>' + t('storageStatus') + '</span><div>' + stBadge + '<div style="font-size:12px;color:#8a776e;margin-top:4px">' + stInfo + '</div></div></div>' +
       '<div class="settings-row"><span>' + t('lang') + '</span><span><button class="btn small sky" data-lang="zh">中文</button> <button class="btn small sky" data-lang="en">English</button></span></div>' +
       '<div class="settings-row"><span>' + t('sound') + '</span><button class="btn small ' + (save.sound ? 'mint' : 'gray') + '" id="sSound">' + (save.sound ? t('on') : t('off')) + '</button></div>' +
       '<div class="settings-row"><span>' + t('autoStarOpt') + '</span><button class="btn small ' + (save.autoStar ? 'mint' : 'gray') + '" id="sAutoStar">' + (save.autoStar ? t('on') : t('off')) + '</button></div>' +
@@ -759,7 +806,7 @@
       $('#mRestore').onclick = function () { if (applyBackupText($('#pasteBox').value)) closeModal(); };
     };
     $('#sReset').onclick = function () {
-      if (confirm(t('confirmReset'))) { var lang = save.lang; save = normalizeSave(null); save.lang = lang; persist(); go('home'); }
+      if (confirm(t('confirmReset'))) { var lang = save.lang; save = normalizeSave(null); save.lang = lang; persist(true); go('home'); }
     };
   }
 
@@ -1175,9 +1222,10 @@
             '</div></div>';
         }).join('') + '</div>';
 
-    screen.innerHTML =
-      '<div class="header-row"><h2>🤖 ' + t('vsAi') + '</h2><span class="pill">🏆 ' + t('vsWins', { n: save.vsStats.won || 0 }) + ' / ' + (save.vsStats.played || 0) + '</span></div>' +
-      '<div class="card">' +
+    var unf = latestUnfinishedGame();
+    var canResume = (V && V.state !== 'done' && V.moves && V.moves.length > 0) || !!unf;
+    var sgCard = '<div class="card" style="' + (savedList.length ? 'margin-bottom:18px' : 'margin-top:18px') + '"><div class="header-row" style="margin-bottom:6px"><h3>📜 ' + t('sgTitle') + '</h3><span class="pill">' + savedList.length + '</span></div>' + sgHtml + '</div>';
+    var setupCard = '<div class="card">' +
       '<p style="margin:0 0 12px;color:#6b5a52;font-size:15px">' + t('vsSub') + '</p>' +
       '<h3>' + t('vsPickLv') + '</h3><div class="ai-grid">' + lvHtml + '</div>' +
       '<h3>' + t('vsPickSz') + '</h3><div class="opt-row">' + szOpts + '</div>' +
@@ -1185,9 +1233,12 @@
       '<div class="opt-row">' + hOpts + '</div>' +
       '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">' +
       '<button class="btn big mint" id="vStart">' + t('vsStart') + '</button>' +
-      (V && V.state !== 'done' ? '<button class="btn big sky" id="vResume">' + t('vsResume') + '</button>' : '') +
-      '</div></div>' +
-      '<div class="card" style="margin-top:18px"><div class="header-row" style="margin-bottom:6px"><h3>📜 ' + t('sgTitle') + '</h3><span class="pill">' + savedList.length + '</span></div>' + sgHtml + '</div>';
+      (canResume ? '<button class="btn big sky" id="vResume">' + t('vsResume') + '</button>' : '') +
+      '</div></div>';
+
+    screen.innerHTML =
+      '<div class="header-row"><h2>🤖 ' + t('vsAi') + '</h2><span class="pill">🏆 ' + t('vsWins', { n: save.vsStats.won || 0 }) + ' / ' + (save.vsStats.played || 0) + '</span></div>' +
+      (savedList.length ? (sgCard + setupCard) : (setupCard + sgCard));
 
     Array.prototype.forEach.call(screen.querySelectorAll('[data-alv]'), function (el) {
       el.onclick = function () { sfx('tap'); vsCfg.level = el.getAttribute('data-alv'); renderVsLobby(); };
@@ -1207,7 +1258,15 @@
     });
     $('#vStart').onclick = function () { sfx('tap'); startVsGame(); };
     var vr = $('#vResume');
-    if (vr) vr.onclick = function () { sfx('tap'); go('vsgame'); if (V.state === 'ai' || (V.state === 'play' && V.turn !== V.human)) aiTurn(); };
+    if (vr) vr.onclick = function () {
+      sfx('tap');
+      if (V && V.state !== 'done' && V.moves && V.moves.length > 0) {
+        go('vsgame');
+        if (V.state === 'ai' || (V.state === 'play' && V.turn !== V.human)) aiTurn();
+      } else if (unf) {
+        resumeSavedGame(unf, unf.moves.length);
+      }
+    };
     Array.prototype.forEach.call(screen.querySelectorAll('[data-sgrev]'), function (el) {
       el.onclick = function () { sfx('tap'); openReplay(el.getAttribute('data-sgrev')); };
     });
@@ -1318,7 +1377,7 @@
     var st = replayBuildAt(rec, step);
     vsCfg = { level: rec.level, size: rec.size, color: rec.human, handicap: rec.handicap || 0 };
     V = {
-      savedId: step === rec.moves.length ? rec.id : null,
+      savedId: (step === rec.moves.length && !rec.result && rec.won === null) ? rec.id : null,
       level: rec.level, size: rec.size, human: rec.human, ai: 3 - rec.human, handicap: rec.handicap || 0, komi: rec.komi,
       pos: st.pos, turn: st.turn, hist: [], moves: rec.moves.slice(0, step), caps: st.caps, moveNum: step, passes: st.passes,
       last: st.last, fresh: -1, gone: [], hintP: -1, est: null, dead: null, scoreObj: null,
@@ -1530,6 +1589,7 @@
     V.turn = 3 - color;
     V.hintP = -1;
     V.est = null;
+    saveCurrentVsGame('', undefined, true);
     return true;
   }
 
@@ -1590,6 +1650,7 @@
     V.pos = h.pos; V.turn = h.turn; V.caps = h.caps; V.moveNum = h.moveNum; V.passes = h.passes; V.last = h.last;
     if (h.movesLen !== undefined) V.moves.length = h.movesLen;
     V.hintP = -1; V.est = null; V.state = 'play';
+    if (V.moves.length > 0) saveCurrentVsGame('', undefined, true);
     sfx('tap');
     sayVs(t('vsYourTurn'), '');
     drawVsBoard(); drawVsControls();
@@ -1659,7 +1720,7 @@
       }
       save.coins += coins; save.coinsEarned += coins;
     }
-    var savedRec = V.moves.length >= 2 ? saveCurrentVsGame(resultCode, humanWon, true) : null;
+    var savedRec = V.moves.length >= 1 ? saveCurrentVsGame(resultCode, humanWon, true) : null;
     var nb = checkBadges();
     persist(); updateTop(); drawVsControls();
     if (humanWon) { sfx('win'); confetti(); } else sfx('good');
@@ -2237,16 +2298,29 @@
   };
   $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
   window.GoKids = { start: startProblem, go: go, save: function () { return save; }, exportCode: function () { return encodeBackup(save); }, importCode: applyBackupText };
+  function flushActiveGame() {
+    if (V && V.moves && V.moves.length && V.state !== 'done') saveCurrentVsGame('', undefined, true);
+  }
+  if (window.addEventListener) {
+    window.addEventListener('pagehide', flushActiveGame);
+    window.addEventListener('beforeunload', flushActiveGame);
+  }
+  if (document.addEventListener) {
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushActiveGame(); });
+  }
   go('home');
-  // Auto-restore from IndexedDB backup if localStorage was empty/cleared
+  // Auto-restore from IndexedDB backup if localStorage was empty/cleared or older
   idbRead(function (bk) {
-    if (!bk || !hasProgress(bk)) return;
-    if (!hadLocalSave || (!hasProgress(save) && (bk.updatedAt || 0) > (save.updatedAt || 0))) {
+    idbChecked = true;
+    var bkHas = !!(bk && hasProgress(bk));
+    var localHas = hasProgress(save);
+    if (bkHas && (!localHas || (bk.updatedAt || 0) > (save.updatedAt || 0))) {
       save = normalizeSave(bk);
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); lsOk = true; } catch (e) { }
-      if (current !== 'play') go(current); else updateTop();
+      if (current !== 'play' && current !== 'vsgame' && current !== 'jplay') go(current); else updateTop();
       toast(t('autoRestored'));
-    } else if (hasProgress(save)) {
+    } else if (pendingIdbFlush || localHas) {
+      pendingIdbFlush = false;
       idbWrite(JSON.parse(JSON.stringify(save)));
     }
   });
