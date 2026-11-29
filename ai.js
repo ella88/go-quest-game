@@ -166,9 +166,10 @@
         board.push([r, c, who]);
       }
     });
-    // Also automatically ingest all 32 joseki from window.GO_JOSEKI if loaded!
+    // Also automatically ingest all pure corner joseki from window.GO_JOSEKI if loaded!
     if (root.GO_JOSEKI && root.GO_JOSEKI.length) {
       root.GO_JOSEKI.forEach(function (j) {
+        if (j.context) return; // skip whole-board context-dependent joseki
         var board = [];
         for (var step = 0; step < j.moves.length; step++) {
           var item = j.moves[step];

@@ -65,7 +65,7 @@
       vsScoreLine: '⚫ 黑 {b} 目  vs  ⚪ 白 {w} 目（含贴 {k} 目）',
       vsResignConfirm: '确定要认输吗？', vsResignLose: '你选择了认输，下一盘再战！',
       vsAgain: '🔁 再来一局', vsLobby: '🤖 换个难度', vsPlayCoins: '🪙 +{n} 完赛鼓励金币',
-      josekiTitle: '定式专项训练', josekiBtn: '定式练习', josekiSub: '初级（10级）到高段（3段）必会 32 个核心定式：可看动画讲解，也可执黑/执白反复跟练！',
+      josekiTitle: '定式专项训练', josekiBtn: '定式练习', josekiSub: '初级（10级）到 4 段必会 72 个核心定式与全局残局呼应：可看动画讲解，也可执黑/执白反复跟练！',
       jRand: '🎲 随机抽考', jMoves: '{n} 手', jWatch: '👀 动画讲解', jPractice: '🎯 实战跟练',
       jSideB: '⚫ 执黑练', jSideW: '⚪ 执白练', jRotate: '🔄 换个角', jStep: '第 {a} / {b} 手',
       jIntroB: '你是黑棋！请走出正确的定式下一手（不懂可点「👀 动画讲解」或「💡 提示」）。',
@@ -133,7 +133,7 @@
       vsScoreLine: '⚫ Black {b}  vs  ⚪ White {w} (incl. {k} komi)',
       vsResignConfirm: 'Really resign this game?', vsResignLose: 'You resigned — let\'s try another game!',
       vsAgain: '🔁 Play Again', vsLobby: '🤖 Change Level', vsPlayCoins: '🪙 +{n} game coins',
-      josekiTitle: 'Joseki Dojo', josekiBtn: 'Joseki Dojo', josekiSub: '32 essential joseki from Beginner (10 kyu) to 3 Dan: watch animated move-by-move explanations, then practice as Black or White!',
+      josekiTitle: 'Joseki Dojo', josekiBtn: 'Joseki Dojo', josekiSub: '72 essential joseki from Beginner (10 kyu) to 4 Dan whole-board coordination: watch animated explanations and practice as Black or White!',
       jRand: '🎲 Random Quiz', jMoves: '{n} moves', jWatch: '👀 Watch Demo', jPractice: '🎯 Practice',
       jSideB: '⚫ As Black', jSideW: '⚪ As White', jRotate: '🔄 Switch Corner', jStep: 'Move {a} / {b}',
       jIntroB: 'You play Black! Find the next joseki move (or tap "👀 Watch Demo" / "💡 Hint").',
@@ -375,8 +375,9 @@
     { id: 'aiWin', ic: '🏅', zh: '战胜电脑', en: 'AI Challenger', dzh: '在人机对弈中赢一盘', den: 'Win a full game against the AI', ok: function () { return save.vsStats.won >= 1; } },
     { id: 'aiDan', ic: '🐉', zh: '高段棋士', en: 'Dan Victor', dzh: '在 1 段或 2 段对局中战胜电脑', den: 'Beat the 1-dan or 2-dan AI', ok: function () { return ((save.vsStats.byLevel.d1 || 0) + (save.vsStats.byLevel.d2 || 0)) >= 1; } },
     { id: 'jos5', ic: '📐', zh: '定式入门', en: 'Joseki Novice', dzh: '掌握 5 个基础定式', den: 'Master 5 joseki', ok: function () { return josekiSolvedCount() >= 5; } },
-    { id: 'jos15', ic: '📚', zh: '定式达人', en: 'Joseki Scholar', dzh: '掌握 15 个定式', den: 'Master 15 joseki', ok: function () { return josekiSolvedCount() >= 15; } },
-    { id: 'josAll', ic: '🎓', zh: '定式宗师', en: 'Joseki Master', dzh: '掌握全部 32 个定式（初级到3段）', den: 'Master all 32 joseki', ok: function () { return JOSEKI.length > 0 && josekiSolvedCount() >= JOSEKI.length; } }
+    { id: 'jos15', ic: '📚', zh: '定式达人', en: 'Joseki Scholar', dzh: '掌握 20 个定式', den: 'Master 20 joseki', ok: function () { return josekiSolvedCount() >= 20; } },
+    { id: 'josWhole', ic: '👑', zh: '大局观大师', en: 'Whole-Board Pro', dzh: '掌握 8 个 3~4段全局配合定式', den: 'Master 8 whole-board 3–4 dan joseki', ok: function () { return JOSEKI.filter(function (j) { return j.tier === 't5' && (save.josekiStars[j.id] || 0) > 0; }).length >= 8; } },
+    { id: 'josAll', ic: '🎓', zh: '定式宗师', en: 'Joseki Master', dzh: '掌握全部定式（初级到4段）', den: 'Master all joseki (10k–4d)', ok: function () { return JOSEKI.length > 0 && josekiSolvedCount() >= JOSEKI.length; } }
   ];
   LEVELS.forEach(function (lv, li) {
     BADGES.push({ id: 'lv_' + lv.id, ic: lv.emoji, zh: lv.name.zh + ' 毕业', en: lv.name.en + ' graduate',
@@ -1515,7 +1516,8 @@
     return br * 19 + bc;
   }
 
-  function jView(corner) {
+  function jView(corner, item) {
+    if (item && item.context && item.context.length) return { r0: 0, r1: 18, c0: 0, c1: 18 };
     var top = (corner === 0 || corner === 1), left = (corner === 1 || corner === 3);
     return { r0: top ? 0 : 9, r1: top ? 9 : 18, c0: left ? 0 : 9, c1: left ? 9 : 18 };
   }
@@ -1565,6 +1567,13 @@
   function jBuildPos(item, upToStep, corner, mirror) {
     var pos = { size: 19, cells: new Uint8Array(19 * 19), ko: -1, captured: [], move: -1, color: 0 };
     var nums = {};
+    if (item.context && item.context.length) {
+      for (var k = 0; k < item.context.length; k++) {
+        var cx = item.context[k];
+        var cp = jTransform(cx[0], cx[1], corner, mirror);
+        pos.cells[cp] = cx[2];
+      }
+    }
     for (var i = 0; i < upToStep && i < item.moves.length; i++) {
       var m = item.moves[i];
       var p = jTransform(m[0], m[1], corner, mirror);
@@ -1673,12 +1682,14 @@
 
   function drawJosekiBoard() {
     var wrap = $('#jBoardWrap'); if (!wrap || !J) return;
-    var v = jView(J.corner), size = 19, cells = J.pos.cells;
+    var v = jView(J.corner, J.item), size = 19, cells = J.pos.cells;
+    var isFull = (v.r1 - v.r0 === 18);
     var cols = v.c1 - v.c0 + 1, rows = v.r1 - v.r0 + 1;
-    var u = 10, pad = 9;
+    var u = 10, pad = isFull ? 11 : 9;
     var W = (cols - 1) * u + pad * 2, H = (rows - 1) * u + pad * 2;
     var X = function (c) { return pad + (c - v.c0) * u; }, Y = function (r) { return pad + (r - v.r0) * u; };
     var letters = 'ABCDEFGHJKLMNOPQRST';
+    var fs = isFull ? 4.3 : 3.5;
     var s = '<svg id="board" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">' +
       '<defs><radialGradient id="gB" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#6b6b6b"/><stop offset=".45" stop-color="#2a2a2a"/><stop offset="1" stop-color="#050505"/></radialGradient>' +
       '<radialGradient id="gW" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f0f0ea"/><stop offset="1" stop-color="#c9c6bd"/></radialGradient>' +
@@ -1688,14 +1699,14 @@
     for (r = v.r0; r <= v.r1; r++) {
       var x1 = v.c0 === 0 ? X(0) : 0, x2 = v.c1 === 18 ? X(18) : W;
       s += '<line class="ln" x1="' + x1 + '" y1="' + Y(r) + '" x2="' + x2 + '" y2="' + Y(r) + '" stroke-width="' + (r === 0 || r === 18 ? .6 : .28) + '"/>';
-      var cxLabel = v.c0 === 0 ? (pad * 0.42) : (W - pad * 0.42);
-      s += '<text class="coord" x="' + cxLabel + '" y="' + (Y(r) + 1.3) + '" font-size="3.5" text-anchor="middle">' + (19 - r) + '</text>';
+      var cxLabel = isFull ? (pad * 0.42) : (v.c0 === 0 ? (pad * 0.42) : (W - pad * 0.42));
+      s += '<text class="coord" x="' + cxLabel + '" y="' + (Y(r) + fs * 0.35) + '" font-size="' + fs + '" text-anchor="middle">' + (19 - r) + '</text>';
     }
     for (c = v.c0; c <= v.c1; c++) {
       var y1 = v.r0 === 0 ? Y(0) : 0, y2 = v.r1 === 18 ? Y(18) : H;
       s += '<line class="ln" x1="' + X(c) + '" y1="' + y1 + '" x2="' + X(c) + '" y2="' + y2 + '" stroke-width="' + (c === 0 || c === 18 ? .6 : .28) + '"/>';
-      var cyLabel = v.r0 === 0 ? (pad * 0.45) : (H - pad * 0.25);
-      s += '<text class="coord" x="' + X(c) + '" y="' + cyLabel + '" font-size="3.5" text-anchor="middle">' + letters[c] + '</text>';
+      var cyLabel = isFull ? (H - pad * 0.25) : (v.r0 === 0 ? (pad * 0.45) : (H - pad * 0.25));
+      s += '<text class="coord" x="' + X(c) + '" y="' + cyLabel + '" font-size="' + fs + '" text-anchor="middle">' + letters[c] + '</text>';
     }
     hoshiList(19).forEach(function (h) {
       if (h[0] >= v.r0 && h[0] <= v.r1 && h[1] >= v.c0 && h[1] <= v.c1)
