@@ -1,0 +1,731 @@
+/* 小棋童闯关 · Go Kids Quest — game UI */
+(function () {
+  'use strict';
+  var GC = window.GoCore, LEVELS = window.GO_LEVELS;
+  var $ = function (s) { return document.querySelector(s); };
+  var screen = $('#screen');
+
+  /* ================= i18n ================= */
+  var I18N = {
+    zh: {
+      appName: '小棋童闯关', start: '开始闯关', cont: '继续做题', rand: '随机刷题', map: '关卡地图', badges: '我的徽章', shop: '宝物商店', settings: '家长设置',
+      hello: '你好呀！我是你的围棋小伙伴，我们一起来解题吧！',
+      howto: ['点棋盘下黑棋，电脑会自动下白棋来应对你。', '找到好棋就能吃子、杀棋、做活！', '一次答对得 ⭐⭐⭐，用金币去商店换小伙伴和棋盘。', '每天完成 5 道题，打开今日宝箱！'],
+      goal_capture: '黑先：吃掉带 △ 的白子', goal_escape: '黑先：救出带 △ 的黑子', goal_kill: '黑先：杀死白棋', goal_live: '黑先：让黑棋活下来',
+      within: '（{n} 步之内）',
+      cat_capture: '吃子', cat_tesuji: '手筋', cat_life: '死活', cat_semeai: '对杀',
+      hint: '💡 提示', undo: '↩️ 撤回', reset: '🔄 重来', answer: '📖 看答案', retry: '🔄 再试一次', next: '下一题 ➡️', back: '⬅️ 返回', again: '🔁 再做一次', toMap: '🗺️ 关卡',
+      farAway: '这一步离战场有点远哦，看看关键的地方吧！', illegal: '这里不能下哦（没有气了，是禁着点）。', occupied: '这里已经有棋子啦。',
+      good: ['好棋！👍', '漂亮！继续！', '就是这样！', '厉害！白棋要想想了…', '你真棒！'],
+      wrong_capture: '哎呀，白棋逃掉了！再想一想？', wrong_kill: '哎呀，白棋做活了！再想一想？', wrong_live: '哎呀，黑棋被杀了…再想一想？', wrong_escape: '哎呀，黑子被吃了…再想一想？',
+      win: ['太棒了！🎉', '你是小天才！', '完美！', '好厉害呀！', '围棋小高手！'],
+      whitePass: '白棋没有好办法，只好停一手。轮到你啦！',
+      answerStart: '仔细看哦～', answerDone: '看明白了吗？现在你自己来试一次吧！（看过答案只能得 1 颗星）',
+      hintSay: '试试闪光的地方！（用了提示最多 2 颗星）',
+      stars: '星星', mistakes: '失误', maxStars: '可得',
+      locked: '解出「{lv}」的 {n} 道题就能解锁', problems: '道题', allBooks: '📚 全部',
+      daily: '今日任务', dailyText: '今天已解 {c} / {n} 题', chestReady: '宝箱已打开！', chestOpen: '🎁 今日宝箱打开啦！获得 {n} 金币！',
+      streakBonus: '🔥 连续答对 {n} 题！奖励 {c} 金币', newBadge: '🏅 获得新徽章：', coinsGot: '🪙 +{n} 金币', firstTry: '一次就答对！',
+      buy: '购买', owned: '已拥有', use: '使用', inUse: '使用中', notEnough: '金币不够哦，多做题赚金币吧！', bought: '买到啦！',
+      mascots: '小伙伴', themes: '棋盘皮肤', yourCoins: '你有 {n} 金币',
+      nextRank: '再得 {n} ⭐ 升级为「{name}」', maxRank: '你已经是最高称号啦！',
+      lang: '语言 / Language', sound: '声音', on: '开', off: '关', unlockAll: '解锁全部关卡（家长）', resetAll: '清除全部进度', confirmReset: '确定要清除所有进度吗？星星和金币都会清零哦。', close: '关闭',
+      parentNote: '题目按《阶梯围棋基础训练》的体系编排：吃子 → 手筋 → 死活 → 对杀，从入门到 5 级。每道题都由内置的死活/吃子计算器验证，孩子下任何一步，电脑都会给出正确应对。',
+      levelDone: '本关完成！', badgeGot: '已获得', thinking: '白棋在想…',
+      intro_capture: '白子有危险啦，想办法把带 △ 的白子吃掉！', intro_escape: '带 △ 的黑子有危险，快救救它！', intro_kill: '白棋想做两只眼，不要让它活！', intro_live: '黑棋要做出两只眼才能活哦！'
+    },
+    en: {
+      appName: 'Go Kids Quest', start: 'Start!', cont: 'Continue', rand: 'Random Drill', map: 'Level Map', badges: 'My Badges', shop: 'Treasure Shop', settings: 'Parent Settings',
+      hello: 'Hi! I am your Go buddy. Let\'s solve some puzzles together!',
+      howto: ['Tap the board to play Black. The computer answers with White.', 'Find the best move to capture, kill, or live!', 'Solve on the first try for ⭐⭐⭐. Spend coins in the shop.', 'Solve 5 puzzles a day to open the daily chest!'],
+      goal_capture: 'Black to play: capture the △ white stones', goal_escape: 'Black to play: save the △ black stones', goal_kill: 'Black to play: kill the white group', goal_live: 'Black to play: make the black group live',
+      within: ' (within {n} moves)',
+      cat_capture: 'Capturing', cat_tesuji: 'Tesuji', cat_life: 'Life & Death', cat_semeai: 'Capture Race',
+      hint: '💡 Hint', undo: '↩️ Undo', reset: '🔄 Restart', answer: '📖 Answer', retry: '🔄 Try again', next: 'Next ➡️', back: '⬅️ Back', again: '🔁 Again', toMap: '🗺️ Levels',
+      farAway: 'That move is too far away. Look at the important area!', illegal: 'You can\'t play there (no liberties).', occupied: 'There is already a stone there.',
+      good: ['Good move! 👍', 'Nice! Keep going!', 'That\'s it!', 'Great! White is in trouble…', 'Awesome!'],
+      wrong_capture: 'Oops, White escaped! Think again?', wrong_kill: 'Oops, White made life! Think again?', wrong_live: 'Oops, Black got killed… Think again?', wrong_escape: 'Oops, the black stones were captured… Think again?',
+      win: ['Fantastic! 🎉', 'You are a genius!', 'Perfect!', 'Amazing!', 'Go master!'],
+      whitePass: 'White has nothing good to play and passes. Your turn!',
+      answerStart: 'Watch carefully…', answerDone: 'Got it? Now try it yourself! (only 1 star after seeing the answer)',
+      hintSay: 'Try the glowing point! (max 2 stars with a hint)',
+      stars: 'Stars', mistakes: 'Mistakes', maxStars: 'Can earn',
+      locked: 'Solve {n} puzzles in "{lv}" to unlock', problems: 'puzzles', allBooks: '📚 All',
+      daily: 'Daily Quest', dailyText: 'Solved today: {c} / {n}', chestReady: 'Chest opened!', chestOpen: '🎁 Daily chest opened! +{n} coins!',
+      streakBonus: '🔥 {n} in a row! Bonus {c} coins', newBadge: '🏅 New badge: ', coinsGot: '🪙 +{n} coins', firstTry: 'First try!',
+      buy: 'Buy', owned: 'Owned', use: 'Use', inUse: 'In use', notEnough: 'Not enough coins. Solve more puzzles!', bought: 'Got it!',
+      mascots: 'Buddies', themes: 'Board skins', yourCoins: 'You have {n} coins',
+      nextRank: '{n} more ⭐ to become "{name}"', maxRank: 'You reached the top title!',
+      lang: '语言 / Language', sound: 'Sound', on: 'On', off: 'Off', unlockAll: 'Unlock all levels (parent)', resetAll: 'Reset all progress', confirmReset: 'Really reset all progress? Stars and coins will be lost.', close: 'Close',
+      parentNote: 'Puzzles follow the structure of the "Step-by-step Go Basic Training" series: capturing → tesuji → life & death → capture races, from beginner to 5 kyu. Every puzzle is verified by a built-in solver, so the computer answers correctly whatever your child plays.',
+      levelDone: 'Level complete!', badgeGot: 'Earned', thinking: 'White is thinking…',
+      intro_capture: 'The white stones are in danger. Capture the △ stones!', intro_escape: 'The △ black stones are in danger. Save them!', intro_kill: 'White wants two eyes. Don\'t let it live!', intro_live: 'Black needs two eyes to live!'
+    }
+  };
+  function t(k, v) {
+    var d = I18N[save.lang] || I18N.zh, s = d[k] !== undefined ? d[k] : (I18N.zh[k] !== undefined ? I18N.zh[k] : k);
+    if (typeof s === 'string' && v) Object.keys(v).forEach(function (x) { s = s.split('{' + x + '}').join(v[x]); });
+    return s;
+  }
+  function L(o) { return !o ? '' : (typeof o === 'string' ? o : (o[save.lang] || o.zh || o.en)); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  /* ================= save ================= */
+  var SAVE_KEY = 'goKidsQuest.v1';
+  var DEFAULT = { lang: 'zh', sound: true, stars: {}, coins: 0, coinsEarned: 0, streak: 0, bestStreak: 0, badges: {},
+    owned: { mascot: ['panda'], theme: ['wood'] }, mascot: 'panda', theme: 'wood', daily: { date: '', count: 0, claimed: false }, dailyDone: 0, unlockAll: false, bought: 0 };
+  var save = (function () {
+    var d = JSON.parse(JSON.stringify(DEFAULT));
+    try { var s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) Object.keys(s).forEach(function (k) { d[k] = s[k]; }); } catch (e) { }
+    return d;
+  })();
+  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function daily() { if (save.daily.date !== today()) save.daily = { date: today(), count: 0, claimed: false }; return save.daily; }
+  var DAILY_GOAL = 5;
+
+  /* ================= data helpers ================= */
+  var BOOKS = [
+    { id: 'grade', emoji: '📘', zh: '阶梯闯关 · 入门到5级', en: 'Starter to 5 kyu · Ladder', dzh: '入门 → 10级 → 5级 综合闯关与强化', den: 'Step-by-step progression from beginner to 5 kyu' },
+    { id: 'tesuji1', emoji: '📗', zh: '手筋专项 · 入门到10级', en: 'Tesuji · Beginner to 10 kyu', dzh: '叫吃、双吃、征子、枷吃、倒扑、救子、边角吃子', den: 'Atari, double atari, ladders, nets, snapbacks, escapes' },
+    { id: 'tesuji2', emoji: '📙', zh: '手筋与对杀 · 10级到5级', en: 'Tesuji & Races · 10–5 kyu', dzh: '长征、弃子妙手、枷吃进阶、边角妙手、对杀紧气', den: 'Long ladders, sacrifices, nets, edge tesuji, capture races' },
+    { id: 'life', emoji: '📕', zh: '死活专项 · 入门到5级', en: 'Life & Death · 10–5 kyu', dzh: '角部/边上一步、三步、扑杀与五步以上深度计算', den: 'Corner & side killing, living, throw-ins, 5+ move reading' }
+  ];
+  function bookOf(lv) { return lv.book || 'grade'; }
+  var ALL = [];
+  LEVELS.forEach(function (lv, li) { lv.problems.forEach(function (p, pi) { ALL.push({ li: li, pi: pi, p: p }); }); });
+  function totalStars() { var s = 0; Object.keys(save.stars).forEach(function (k) { s += save.stars[k]; }); return s; }
+  function solvedCount(filter) { return ALL.filter(function (x) { return save.stars[x.p.id] > 0 && (!filter || filter(x.p)); }).length; }
+  function levelSolved(li) { return LEVELS[li].problems.filter(function (p) { return save.stars[p.id] > 0; }).length; }
+  function levelStars(li) { return LEVELS[li].problems.reduce(function (a, p) { return a + (save.stars[p.id] || 0); }, 0); }
+  function reqIndex(li) {
+    var lv = LEVELS[li];
+    if (lv.requires === null) return -1;
+    if (typeof lv.requires === 'string') {
+      for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === lv.requires) return i;
+      return -1;
+    }
+    return li > 0 ? li - 1 : -1;
+  }
+  function unlockNeed(li) { var r = reqIndex(li); return r < 0 ? 0 : Math.ceil(LEVELS[r].problems.length * 0.6); }
+  function lockedText(li) {
+    var r = reqIndex(li);
+    return t('locked', { n: unlockNeed(li), lv: r >= 0 ? L(LEVELS[r].name) : '' });
+  }
+  function levelUnlocked(li) { var r = reqIndex(li); return r < 0 || save.unlockAll || levelSolved(r) >= unlockNeed(li); }
+
+  var RANKS = [
+    { min: 0, icon: '🌱', zh: '围棋小豆苗', en: 'Go Sprout' },
+    { min: 10, icon: '🐣', zh: '小小棋手', en: 'Little Player' },
+    { min: 30, icon: '⭐', zh: '棋坛新星', en: 'Rising Star' },
+    { min: 55, icon: '🥋', zh: '吃子高手', en: 'Capture Pro' },
+    { min: 85, icon: '🧙', zh: '死活大师', en: 'Life & Death Wizard' },
+    { min: 130, icon: '👑', zh: '小棋王', en: 'Little Go King' },
+    { min: 220, icon: '🐉', zh: '围棋大侠', en: 'Go Hero' },
+    { min: 350, icon: '🌟', zh: '弈林宗师', en: 'Go Grandmaster' }
+  ];
+  function rankOf(s) { var r = RANKS[0]; RANKS.forEach(function (x) { if (s >= x.min) r = x; }); return r; }
+  function nextRank(s) { for (var i = 0; i < RANKS.length; i++) if (RANKS[i].min > s) return RANKS[i]; return null; }
+
+  var MASCOTS = [
+    { id: 'panda', e: '🐼', price: 0, zh: '熊猫宝宝', en: 'Panda' },
+    { id: 'cat', e: '🐱', price: 40, zh: '小猫咪', en: 'Kitty' },
+    { id: 'tiger', e: '🐯', price: 60, zh: '小老虎', en: 'Tiger' },
+    { id: 'fox', e: '🦊', price: 80, zh: '小狐狸', en: 'Fox' },
+    { id: 'robot', e: '🤖', price: 120, zh: '机器人', en: 'Robot' },
+    { id: 'penguin', e: '🐧', price: 150, zh: '企鹅', en: 'Penguin' },
+    { id: 'dragon', e: '🐲', price: 220, zh: '小飞龙', en: 'Dragon' },
+    { id: 'unicorn', e: '🦄', price: 300, zh: '独角兽', en: 'Unicorn' },
+    { id: 'owl', e: '🦉', price: 400, zh: '猫头鹰博士', en: 'Wise Owl' },
+    { id: 'alien', e: '👾', price: 500, zh: '星空棋手', en: 'Star Invader' }
+  ];
+  var THEMES = [
+    { id: 'wood', price: 0, c: '#e9b96e', l: '#4b3218', zh: '经典木纹', en: 'Classic wood' },
+    { id: 'mint', price: 60, c: '#bfead9', l: '#24574a', zh: '薄荷清凉', en: 'Mint' },
+    { id: 'ocean', price: 90, c: '#b8dcf7', l: '#1d4870', zh: '蓝色海洋', en: 'Ocean' },
+    { id: 'candy', price: 120, c: '#ffd1e3', l: '#7a2950', zh: '草莓糖果', en: 'Candy' },
+    { id: 'night', price: 180, c: '#2d3561', l: '#c9d3ff', zh: '星空夜晚', en: 'Starry night' },
+    { id: 'bamboo', price: 240, c: '#d8e6b8', l: '#325229', zh: '竹林清风', en: 'Bamboo Grove' }
+  ];
+  function mascotE() { var m = MASCOTS.filter(function (x) { return x.id === save.mascot; })[0]; return m ? m.e : '🐼'; }
+
+  var CAT_ICON = { capture: '🍪', tesuji: '✨', life: '👀', semeai: '⚔️' };
+  var BADGES = [
+    { id: 'first', ic: '🎉', zh: '第一步', en: 'First Step', dzh: '解出第一道题', den: 'Solve your first puzzle', ok: function () { return solvedCount() >= 1; } },
+    { id: 'ten', ic: '🔟', zh: '十全十美', en: 'Perfect Ten', dzh: '解出 10 道题', den: 'Solve 10 puzzles', ok: function () { return solvedCount() >= 10; } },
+    { id: 'thirty', ic: '🎯', zh: '百发百中', en: 'Sharpshooter', dzh: '解出 30 道题', den: 'Solve 30 puzzles', ok: function () { return solvedCount() >= 30; } },
+    { id: 'fifty', ic: '🏅', zh: '半百达人', en: 'Half Century', dzh: '解出 50 道题', den: 'Solve 50 puzzles', ok: function () { return solvedCount() >= 50; } },
+    { id: 'hundred', ic: '💯', zh: '百题王者', en: 'Centurion', dzh: '解出 100 道题', den: 'Solve 100 puzzles', ok: function () { return solvedCount() >= 100; } },
+    { id: 'all', ic: '🏯', zh: '全部通关', en: 'Champion', dzh: '解出所有题目', den: 'Solve every puzzle', ok: function () { return solvedCount() >= ALL.length; } },
+    { id: 'streak3', ic: '🔥', zh: '小火苗', en: 'On Fire', dzh: '连续 3 题一次答对', den: '3 first-try solves in a row', ok: function () { return save.bestStreak >= 3; } },
+    { id: 'streak5', ic: '⚡', zh: '闪电侠', en: 'Lightning', dzh: '连续 5 题一次答对', den: '5 first-try solves in a row', ok: function () { return save.bestStreak >= 5; } },
+    { id: 'streak10', ic: '🌋', zh: '火山爆发', en: 'Volcano', dzh: '连续 10 题一次答对', den: '10 first-try solves in a row', ok: function () { return save.bestStreak >= 10; } },
+    { id: 'perfect10', ic: '💎', zh: '钻石棋手', en: 'Diamond', dzh: '10 道题得到 3 颗星', den: '3 stars on 10 puzzles', ok: function () { return ALL.filter(function (x) { return save.stars[x.p.id] === 3; }).length >= 10; } },
+    { id: 'capture', ic: '🍪', zh: '吃子小能手', en: 'Capture Kid', dzh: '解出 12 道吃子题', den: 'Solve 12 capturing puzzles', ok: function () { return solvedCount(function (p) { return p.cat === 'capture'; }) >= 12; } },
+    { id: 'tesuji', ic: '✨', zh: '手筋魔法师', en: 'Tesuji Magician', dzh: '解出 15 道手筋题', den: 'Solve 15 tesuji puzzles', ok: function () { return solvedCount(function (p) { return p.cat === 'tesuji'; }) >= 15; } },
+    { id: 'life', ic: '👀', zh: '火眼金睛', en: 'Eagle Eye', dzh: '解出 20 道死活题', den: 'Solve 20 life & death puzzles', ok: function () { return solvedCount(function (p) { return p.cat === 'life'; }) >= 20; } },
+    { id: 'semeai', ic: '⚔️', zh: '对杀小将军', en: 'Race General', dzh: '解出 8 道对杀题', den: 'Solve 8 capture-race puzzles', ok: function () { return solvedCount(function (p) { return p.cat === 'semeai'; }) >= 8; } },
+    { id: 'daily1', ic: '📅', zh: '每日打卡', en: 'Daily Hero', dzh: '完成一次今日任务', den: 'Finish a daily quest', ok: function () { return save.dailyDone >= 1; } },
+    { id: 'daily7', ic: '🗓️', zh: '坚持一周', en: 'One Week', dzh: '完成 7 次今日任务', den: 'Finish 7 daily quests', ok: function () { return save.dailyDone >= 7; } },
+    { id: 'rich', ic: '💰', zh: '小富翁', en: 'Rich Kid', dzh: '累计赚到 300 金币', den: 'Earn 300 coins in total', ok: function () { return save.coinsEarned >= 300; } },
+    { id: 'shopper', ic: '🛍️', zh: '购物达人', en: 'Shopper', dzh: '在商店买一件宝物', den: 'Buy something in the shop', ok: function () { return save.bought >= 1; } }
+  ];
+  LEVELS.forEach(function (lv, li) {
+    BADGES.push({ id: 'lv_' + lv.id, ic: lv.emoji, zh: lv.name.zh + ' 毕业', en: lv.name.en + ' graduate',
+      dzh: '解出「' + lv.name.zh + '」全部题目', den: 'Solve all of ' + lv.name.en, ok: function () { return levelSolved(li) === lv.problems.length; } });
+  });
+  function checkBadges() {
+    var got = [];
+    BADGES.forEach(function (b) { if (!save.badges[b.id] && b.ok()) { save.badges[b.id] = today(); got.push(b); } });
+    return got;
+  }
+
+  /* ================= sound ================= */
+  var AC = null;
+  function ac() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } return AC; }
+  function tone(f, dur, type, vol, when, f2) {
+    var a = ac(); if (!a) return;
+    var t0 = a.currentTime + (when || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    g.gain.setValueAtTime(vol || .2, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
+    o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + .02);
+  }
+  function click() {
+    var a = ac(); if (!a) return;
+    var len = Math.floor(a.sampleRate * .05), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+    var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 1.2; g.gain.value = .9;
+    s.buffer = buf; s.connect(f); f.connect(g); g.connect(a.destination); s.start();
+  }
+  function sfx(n) {
+    if (!save.sound) return;
+    try {
+      if (n === 'stone') click();
+      else if (n === 'good') { tone(880, .12, 'sine', .15); tone(1320, .18, 'sine', .15, .09); }
+      else if (n === 'wrong') { tone(330, .22, 'triangle', .22, 0, 260); tone(250, .32, 'triangle', .22, .16, 180); }
+      else if (n === 'capture') { [0, .06, .12].forEach(function (w, i) { tone(700 + i * 200, .08, 'square', .06, w); }); }
+      else if (n === 'win') { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, .3, 'triangle', .2, i * .11); }); }
+      else if (n === 'coin') { tone(1250, .08, 'square', .06); tone(1660, .16, 'square', .06, .08); }
+      else if (n === 'tap') tone(520, .06, 'sine', .08);
+    } catch (e) { }
+  }
+
+  /* ================= confetti ================= */
+  var cv = $('#confetti'), cx = cv.getContext('2d'), parts = [], confRunning = false;
+  function confetti() {
+    cv.width = innerWidth; cv.height = innerHeight;
+    var cols = ['#ff7a59', '#ffc93c', '#3cc6a8', '#5aa9ff', '#c77dff', '#ff5d8f'];
+    for (var i = 0; i < 160; i++) parts.push({ x: innerWidth / 2 + (Math.random() - .5) * 200, y: innerHeight * .35, vx: (Math.random() - .5) * 16, vy: -Math.random() * 15 - 4, s: 6 + Math.random() * 7, c: pick(cols), r: Math.random() * 6, vr: (Math.random() - .5) * .3, life: 0 });
+    if (!confRunning) { confRunning = true; requestAnimationFrame(stepConf); }
+  }
+  function stepConf() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    parts = parts.filter(function (p) { return p.life < 160 && p.y < cv.height + 30; });
+    parts.forEach(function (p) {
+      p.life++; p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore();
+    });
+    if (parts.length) requestAnimationFrame(stepConf); else { confRunning = false; cx.clearRect(0, 0, cv.width, cv.height); }
+  }
+
+  /* ================= toast / modal ================= */
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('#toast'); el.textContent = msg; el.classList.remove('hidden');
+    el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 2400);
+  }
+  function modal(html) { $('#modalCard').innerHTML = html; $('#modal').classList.remove('hidden'); }
+  function closeModal() { $('#modal').classList.add('hidden'); }
+
+  /* ================= top bar ================= */
+  function updateTop() {
+    var s = totalStars(), r = rankOf(s);
+    $('#statStars').textContent = s;
+    $('#statCoins').textContent = save.coins;
+    $('#statStreak').textContent = save.streak;
+    $('#statRank').textContent = r.icon + ' ' + L(r);
+    $('#appName').textContent = t('appName');
+    $('#langBtn').textContent = save.lang === 'zh' ? 'EN' : '中';
+    document.body.setAttribute('data-theme', save.theme);
+    document.documentElement.lang = save.lang === 'zh' ? 'zh' : 'en';
+  }
+
+  /* ================= screens ================= */
+  var current = 'home';
+  function go(name, arg) {
+    if (G && G.timer) { clearTimeout(G.timer); }
+    if (name !== 'play') G = null;
+    current = name;
+    updateTop();
+    if (name === 'home') renderHome();
+    else if (name === 'map') renderMap();
+    else if (name === 'level') renderLevel(arg);
+    else if (name === 'badges') renderBadges();
+    else if (name === 'shop') renderShop();
+    else if (name === 'settings') renderSettings();
+    window.scrollTo(0, 0);
+  }
+
+  function firstUnsolved() {
+    for (var i = 0; i < ALL.length; i++) { var x = ALL[i]; if (levelUnlocked(x.li) && !save.stars[x.p.id]) return x; }
+    return null;
+  }
+
+  function renderHome() {
+    var s = totalStars(), r = rankOf(s), nr = nextRank(s), dl = daily();
+    var pct = nr ? Math.round((s - r.min) / (nr.min - r.min) * 100) : 100;
+    screen.innerHTML =
+      '<div class="home">' +
+      '<div class="card hero"><div class="mascot-big">' + mascotE() + '</div><h1>' + t('appName') + '</h1><p>' + t('hello') + '</p>' +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px">' +
+      '<button class="btn big" id="bStart">🚀 ' + t('start') + '</button>' +
+      (firstUnsolved() && solvedCount() ? '<button class="btn big mint" id="bCont">▶️ ' + t('cont') + '</button>' : '') +
+      '<button class="btn big sky" id="bRand">🎲 ' + t('rand') + '</button></div></div>' +
+      '<div class="side-cards">' +
+      '<div class="card rank-card"><div class="rank-row"><div class="rank-icon">' + r.icon + '</div><div style="flex:1"><h3>' + L(r) + '</h3>' +
+      '<div>' + (nr ? t('nextRank', { n: nr.min - s, name: L(nr) }) : t('maxRank')) + '</div><div class="progress"><div style="width:' + pct + '%"></div></div></div></div></div>' +
+      '<div class="card daily"><div class="row"><div class="chest">' + (dl.claimed ? '🎁' : '🧰') + '</div><div style="flex:1"><h3>' + t('daily') + '</h3>' +
+      '<div>' + (dl.claimed ? t('chestReady') : t('dailyText', { c: Math.min(dl.count, DAILY_GOAL), n: DAILY_GOAL })) + '</div>' +
+      '<div class="progress"><div style="width:' + Math.min(100, dl.count / DAILY_GOAL * 100) + '%"></div></div></div></div></div>' +
+      '<div class="card howto"><ul style="margin:0;padding-left:20px">' + t('howto').map(function (h) { return '<li>' + h + '</li>'; }).join('') + '</ul></div>' +
+      '</div></div>';
+    $('#bStart').onclick = function () { sfx('tap'); go('map'); };
+    var bc = $('#bCont'); if (bc) bc.onclick = function () { var x = firstUnsolved(); if (x) startProblem(x.li, x.pi); };
+    $('#bRand').onclick = function () { sfx('tap'); startRandom(null); };
+  }
+
+  function startRandom(bookId) {
+    var pool = ALL.filter(function (x) {
+      return levelUnlocked(x.li) && (!bookId || bookOf(LEVELS[x.li]) === bookId);
+    });
+    var fresh = pool.filter(function (x) { return !save.stars[x.p.id]; });
+    var pickFrom = fresh.length ? fresh : pool;
+    if (!pickFrom.length) return;
+    var x = pick(pickFrom);
+    startProblem(x.li, x.pi);
+  }
+
+  var mapBook = 'all';
+  function renderMap() {
+    var tabs = '<div class="book-tabs">' +
+      '<button class="book-tab ' + (mapBook === 'all' ? 'on' : '') + '" data-book="all">' + t('allBooks') + ' (' + ALL.length + ')</button>' +
+      BOOKS.map(function (b) {
+        var cnt = LEVELS.reduce(function (a, lv) { return a + (bookOf(lv) === b.id ? lv.problems.length : 0); }, 0);
+        return '<button class="book-tab ' + (mapBook === b.id ? 'on' : '') + '" data-book="' + b.id + '">' + b.emoji + ' ' + L(b) + ' (' + cnt + ')</button>';
+      }).join('') + '</div>';
+    var showBooks = mapBook === 'all' ? BOOKS : BOOKS.filter(function (b) { return b.id === mapBook; });
+    var sections = showBooks.map(function (b) {
+      var cards = [];
+      var bSolved = 0, bTotal = 0;
+      LEVELS.forEach(function (lv, li) {
+        if (bookOf(lv) !== b.id) return;
+        var un = levelUnlocked(li), sol = levelSolved(li), n = lv.problems.length;
+        bSolved += sol; bTotal += n;
+        cards.push('<div class="level-card ' + (un ? '' : 'locked') + '" data-li="' + li + '" style="background:linear-gradient(135deg,' + lv.color[0] + ',' + lv.color[1] + ')">' +
+          '<div class="emoji">' + lv.emoji + '</div><div class="lv-rank">' + L(lv.rank) + '</div><div class="lv-name">' + L(lv.name) + '</div>' +
+          '<div class="lv-desc">' + L(lv.desc) + '</div>' +
+          '<div class="lv-prog"><span>✅ ' + sol + ' / ' + n + '</span><span>⭐ ' + levelStars(li) + ' / ' + n * 3 + '</span></div>' +
+          '<div class="progress"><div style="width:' + (sol / n * 100) + '%;background:#fff"></div></div>' +
+          (un ? '' : '<div class="lock"><span>🔒</span>' + lockedText(li) + '</div>') + '</div>');
+      });
+      return '<section class="book-sec"><div class="book-hdr"><div><h3>' + b.emoji + ' ' + L(b) + '</h3><div class="book-sub">' + (save.lang === 'zh' ? b.dzh : b.den) + '</div></div>' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="pill">✅ ' + bSolved + ' / ' + bTotal + '</span>' +
+        '<button class="btn small sky" data-rand="' + b.id + '">🎲 ' + t('rand') + '</button></div></div><div class="map">' + cards.join('') + '</div></section>';
+    }).join('');
+    screen.innerHTML = '<div class="header-row"><h2>🗺️ ' + t('map') + '</h2><span class="pill">✅ ' + solvedCount() + ' / ' + ALL.length + '</span></div>' + tabs + sections;
+    Array.prototype.forEach.call(screen.querySelectorAll('.book-tab'), function (el) {
+      el.onclick = function () { mapBook = el.getAttribute('data-book'); sfx('tap'); renderMap(); };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-rand]'), function (el) {
+      el.onclick = function () { sfx('tap'); startRandom(el.getAttribute('data-rand')); };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('.level-card'), function (el) {
+      el.onclick = function () { var li = +el.getAttribute('data-li'); if (levelUnlocked(li)) { sfx('tap'); go('level', li); } else { sfx('wrong'); toast('🔒 ' + lockedText(li)); } };
+    });
+  }
+
+  function starStr(n, max) { var s = ''; for (var i = 0; i < (max || 3); i++) s += i < n ? '<span class="s-on">⭐</span>' : '<span class="s-off">⭐</span>'; return s; }
+
+  function renderLevel(li) {
+    var lv = LEVELS[li];
+    screen.innerHTML = '<div class="header-row"><button class="btn small gray" id="bBack">' + t('back') + '</button><h2>' + lv.emoji + ' ' + L(lv.rank) + ' · ' + L(lv.name) + '</h2>' +
+      '<span class="pill">⭐ ' + levelStars(li) + ' / ' + lv.problems.length * 3 + '</span></div>' +
+      '<div class="tiles">' + lv.problems.map(function (p, pi) {
+        var st = save.stars[p.id] || 0;
+        return '<div class="tile ' + (st ? 'done' : '') + '" data-pi="' + pi + '"><div class="num">' + (pi + 1) + '</div><div class="cat">' + CAT_ICON[p.cat] + ' ' + t('cat_' + p.cat) + '</div>' +
+          '<div class="ttl">' + L(p.title) + '</div><div class="st">' + starStr(st) + '</div></div>';
+      }).join('') + '</div>';
+    $('#bBack').onclick = function () { go('map'); };
+    Array.prototype.forEach.call(screen.querySelectorAll('.tile'), function (el) {
+      el.onclick = function () { sfx('tap'); startProblem(li, +el.getAttribute('data-pi')); };
+    });
+  }
+
+  function renderBadges() {
+    var n = BADGES.filter(function (b) { return save.badges[b.id]; }).length;
+    screen.innerHTML = '<div class="header-row"><h2>🏆 ' + t('badges') + '</h2><span class="pill">' + n + ' / ' + BADGES.length + '</span></div><div class="grid">' +
+      BADGES.map(function (b) {
+        var on = !!save.badges[b.id];
+        return '<div class="badge ' + (on ? '' : 'off') + '"><div class="ic">' + b.ic + '</div><div class="nm">' + (save.lang === 'zh' ? b.zh : b.en) + '</div><div class="ds">' + (save.lang === 'zh' ? b.dzh : b.den) + '</div></div>';
+      }).join('') + '</div>';
+  }
+
+  function renderShop() {
+    function itemHtml(kind, it) {
+      var owned = save.owned[kind].indexOf(it.id) >= 0, using = save[kind] === it.id;
+      var vis = kind === 'mascot' ? '<div class="ic">' + it.e + '</div>' : '<div class="swatch" style="background:' + it.c + ';--l:' + it.l + '"></div>';
+      var btn = using ? '<button class="btn small mint" disabled>' + t('inUse') + '</button>' :
+        owned ? '<button class="btn small sky" data-use="' + kind + ':' + it.id + '">' + t('use') + '</button>' :
+          '<button class="btn small sun" data-buy="' + kind + ':' + it.id + '">🪙 ' + it.price + ' ' + t('buy') + '</button>';
+      return '<div class="item ' + (using ? 'using' : '') + '">' + vis + '<div class="nm">' + L(it) + '</div>' + btn + '</div>';
+    }
+    screen.innerHTML = '<div class="header-row"><h2>🛒 ' + t('shop') + '</h2><span class="pill">' + t('yourCoins', { n: save.coins }) + '</span></div>' +
+      '<h3>' + t('mascots') + '</h3><div class="grid">' + MASCOTS.map(function (m) { return itemHtml('mascot', m); }).join('') + '</div>' +
+      '<h3 style="margin-top:22px">' + t('themes') + '</h3><div class="grid">' + THEMES.map(function (m) { return itemHtml('theme', m); }).join('') + '</div>';
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-buy]'), function (el) {
+      el.onclick = function () {
+        var a = el.getAttribute('data-buy').split(':'), list = a[0] === 'mascot' ? MASCOTS : THEMES;
+        var it = list.filter(function (x) { return x.id === a[1]; })[0];
+        if (save.coins < it.price) { sfx('wrong'); toast(t('notEnough')); return; }
+        save.coins -= it.price; save.owned[a[0]].push(it.id); save[a[0]] = it.id; save.bought++;
+        var nb = checkBadges(); persist(); sfx('coin'); confetti();
+        toast(t('bought') + (nb.length ? '  ' + t('newBadge') + nb.map(function (b) { return b.ic; }).join(' ') : ''));
+        go('shop');
+      };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-use]'), function (el) {
+      el.onclick = function () { var a = el.getAttribute('data-use').split(':'); save[a[0]] = a[1]; persist(); sfx('tap'); go('shop'); };
+    });
+  }
+
+  function renderSettings() {
+    screen.innerHTML = '<div class="card" style="max-width:640px;margin:0 auto"><h2>⚙️ ' + t('settings') + '</h2>' +
+      '<div class="settings-row"><span>' + t('lang') + '</span><span><button class="btn small sky" data-lang="zh">中文</button> <button class="btn small sky" data-lang="en">English</button></span></div>' +
+      '<div class="settings-row"><span>' + t('sound') + '</span><button class="btn small ' + (save.sound ? 'mint' : 'gray') + '" id="sSound">' + (save.sound ? t('on') : t('off')) + '</button></div>' +
+      '<div class="settings-row"><span>' + t('unlockAll') + '</span><button class="btn small ' + (save.unlockAll ? 'mint' : 'gray') + '" id="sUnlock">' + (save.unlockAll ? t('on') : t('off')) + '</button></div>' +
+      '<div class="settings-row"><span>' + t('resetAll') + '</span><button class="btn small" id="sReset">🗑️</button></div>' +
+      '<p style="line-height:1.7;font-size:15px;color:#6b5a52">' + t('parentNote') + '</p></div>';
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-lang]'), function (el) { el.onclick = function () { save.lang = el.getAttribute('data-lang'); persist(); go('settings'); }; });
+    $('#sSound').onclick = function () { save.sound = !save.sound; persist(); go('settings'); };
+    $('#sUnlock').onclick = function () { save.unlockAll = !save.unlockAll; persist(); go('settings'); };
+    $('#sReset').onclick = function () {
+      if (confirm(t('confirmReset'))) { var lang = save.lang; save = JSON.parse(JSON.stringify(DEFAULT)); save.lang = lang; persist(); go('home'); }
+    };
+  }
+
+  /* ================= play ================= */
+  var G = null;
+  var U = 10, PAD = 7;
+
+  function startProblem(li, pi) {
+    var prob = LEVELS[li].problems[pi];
+    var ctx = GC.parseProblem(prob);
+    G = { li: li, pi: pi, prob: prob, ctx: ctx, solver: new GC.Solver(ctx), pos: ctx.start, depth: ctx.plies, hist: [],
+      mistakes: 0, hint: false, saw: false, state: 'play', last: -1, hintP: -1, fresh: -1, gone: [], mood: '', msg: t('intro_' + prob.goal) };
+    current = 'play';
+    updateTop();
+    renderPlay();
+    window.scrollTo(0, 0);
+  }
+
+  function maxStarsNow() {
+    if (G.saw) return 1;
+    var s = 3 - Math.min(2, G.mistakes);
+    if (G.hint) s = Math.min(s, 2);
+    return s;
+  }
+
+  function goalText(p) { return t('goal_' + p.goal) + (p.within ? t('within', { n: p.within }) : ''); }
+
+  function renderPlay() {
+    var p = G.prob, lv = LEVELS[G.li];
+    screen.innerHTML =
+      '<div class="header-row"><button class="btn small gray" id="bBack">' + t('back') + '</button>' +
+      '<h2>' + lv.emoji + ' ' + L(lv.rank) + ' · ' + (G.pi + 1) + ' / ' + lv.problems.length + '  ' + L(p.title) + '</h2></div>' +
+      '<div class="play"><div class="board-wrap" id="boardWrap"></div>' +
+      '<div class="panel">' +
+      '<div class="card goal-card"><div class="goal">' + goalText(p) + '</div><div class="meta">' +
+      '<span class="pill">' + CAT_ICON[p.cat] + ' ' + t('cat_' + p.cat) + '</span>' +
+      '<span class="pill blue">' + t('maxStars') + ' <span id="maxSt">' + starStr(maxStarsNow()) + '</span></span>' +
+      '<span class="pill red" id="mistakePill">' + t('mistakes') + ' ' + G.mistakes + '</span>' +
+      (save.stars[p.id] ? '<span class="pill green">' + starStr(save.stars[p.id]) + '</span>' : '') + '</div></div>' +
+      '<div class="mascot-row"><div class="mascot" id="mascot">' + mascotE() + '</div><div class="bubble" id="bubble"></div></div>' +
+      '<div class="controls" id="controls"></div>' +
+      '<div class="nav-row"><button class="btn small gray" id="bPrev">⬅️</button><button class="btn small gray" id="bMap">' + t('toMap') + '</button><button class="btn small gray" id="bNext">➡️</button></div>' +
+      '</div></div>';
+    $('#bBack').onclick = function () { go('level', G.li); };
+    $('#bMap').onclick = function () { go('map'); };
+    $('#bPrev').onclick = function () { navProblem(-1); };
+    $('#bNext').onclick = function () { navProblem(1); };
+    drawBoard();
+    say(G.msg, '');
+    drawControls();
+  }
+
+  function navProblem(d) {
+    var idx = -1;
+    ALL.forEach(function (x, i) { if (x.li === G.li && x.pi === G.pi) idx = i; });
+    var n = ALL[idx + d];
+    if (!n) return;
+    if (!levelUnlocked(n.li)) { toast('🔒 ' + lockedText(n.li)); return; }
+    startProblem(n.li, n.pi);
+  }
+
+  function say(msg, mood) {
+    G.msg = msg;
+    var b = $('#bubble'), m = $('#mascot');
+    if (!b) return;
+    b.textContent = msg;
+    m.className = 'mascot';
+    if (mood) { void m.offsetWidth; m.className = 'mascot ' + mood; }
+  }
+
+  function drawControls() {
+    var c = $('#controls'); if (!c) return;
+    var busy = G.state === 'busy' || G.state === 'demo';
+    if (G.state === 'wrong') {
+      c.innerHTML = '<button class="btn mint" id="cRetry" style="grid-column:span 2;font-size:22px">' + t('retry') + '</button>' +
+        '<button class="btn sun" id="cHint">' + t('hint') + '</button><button class="btn sky" id="cAns">' + t('answer') + '</button>';
+    } else {
+      c.innerHTML = '<button class="btn sun" id="cHint">' + t('hint') + '</button><button class="btn sky" id="cAns">' + t('answer') + '</button>' +
+        '<button class="btn gray" id="cUndo">' + t('undo') + '</button><button class="btn gray" id="cReset">' + t('reset') + '</button>';
+    }
+    Array.prototype.forEach.call(c.querySelectorAll('button'), function (b) { b.disabled = busy || G.state === 'solved'; });
+    var r = $('#cRetry'); if (r) r.onclick = retry;
+    $('#cHint').onclick = doHint;
+    $('#cAns').onclick = showAnswer;
+    var u = $('#cUndo'); if (u) { u.onclick = undo; u.disabled = u.disabled || !G.hist.length; }
+    var rs = $('#cReset'); if (rs) rs.onclick = resetBoard;
+    var ms = $('#maxSt'); if (ms) ms.innerHTML = starStr(maxStarsNow());
+    var mp = $('#mistakePill'); if (mp) mp.textContent = t('mistakes') + ' ' + G.mistakes;
+  }
+
+  function hoshiList(size) {
+    if (size === 19) { var a = [3, 9, 15], o = []; a.forEach(function (r) { a.forEach(function (c) { o.push([r, c]); }); }); return o; }
+    if (size === 13) return [[3, 3], [3, 9], [9, 3], [9, 9], [6, 6]];
+    if (size === 9) return [[2, 2], [2, 6], [6, 2], [6, 6], [4, 4]];
+    return [];
+  }
+
+  function drawBoard() {
+    var wrap = $('#boardWrap'); if (!wrap) return;
+    var ctx = G.ctx, v = ctx.view, size = ctx.size, cells = G.pos.cells;
+    var cols = v.c1 - v.c0 + 1, rows = v.r1 - v.r0 + 1;
+    var W = (cols - 1) * U + PAD * 2, H = (rows - 1) * U + PAD * 2;
+    var X = function (c) { return PAD + (c - v.c0) * U; }, Y = function (r) { return PAD + (r - v.r0) * U; };
+    var s = '<svg id="board" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><radialGradient id="gB" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#6b6b6b"/><stop offset=".45" stop-color="#2a2a2a"/><stop offset="1" stop-color="#050505"/></radialGradient>' +
+      '<radialGradient id="gW" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f0f0ea"/><stop offset="1" stop-color="#c9c6bd"/></radialGradient>' +
+      '<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx=".5" dy=".7" stdDeviation=".5" flood-opacity=".45"/></filter></defs>' +
+      '<rect class="bg" x="0" y="0" width="' + W + '" height="' + H + '" rx="3"/>';
+    var r, c;
+    for (r = v.r0; r <= v.r1; r++) {
+      var x1 = v.c0 === 0 ? X(0) : 0, x2 = v.c1 === size - 1 ? X(size - 1) : W;
+      s += '<line class="ln" x1="' + x1 + '" y1="' + Y(r) + '" x2="' + x2 + '" y2="' + Y(r) + '" stroke-width="' + (r === 0 || r === size - 1 ? .6 : .28) + '"/>';
+    }
+    for (c = v.c0; c <= v.c1; c++) {
+      var y1 = v.r0 === 0 ? Y(0) : 0, y2 = v.r1 === size - 1 ? Y(size - 1) : H;
+      s += '<line class="ln" x1="' + X(c) + '" y1="' + y1 + '" x2="' + X(c) + '" y2="' + y2 + '" stroke-width="' + (c === 0 || c === size - 1 ? .6 : .28) + '"/>';
+    }
+    hoshiList(size).forEach(function (h) { if (h[0] >= v.r0 && h[0] <= v.r1 && h[1] >= v.c0 && h[1] <= v.c1) s += '<circle class="hoshi" cx="' + X(h[1]) + '" cy="' + Y(h[0]) + '" r=".9"/>'; });
+    var markKeys = (G.prob.goal === 'capture' || G.prob.goal === 'escape');
+    var keySet = {}; ctx.keys.forEach(function (k) { keySet[k] = 1; });
+    for (r = v.r0; r <= v.r1; r++) for (c = v.c0; c <= v.c1; c++) {
+      var p = r * size + c, col = cells[p];
+      if (!col) continue;
+      s += '<circle class="stone' + (p === G.fresh ? ' pop' : '') + '" cx="' + X(c) + '" cy="' + Y(r) + '" r="' + (U * .47) + '" fill="url(#g' + (col === 1 ? 'B' : 'W') + ')" filter="url(#sh)"/>';
+      if (markKeys && keySet[p] && col === ctx.defender) {
+        var cxp = X(c), cyp = Y(r), k = 2.2;
+        s += '<polygon points="' + cxp + ',' + (cyp - k) + ' ' + (cxp - k * .9) + ',' + (cyp + k * .6) + ' ' + (cxp + k * .9) + ',' + (cyp + k * .6) + '" fill="none" stroke="' + (col === 1 ? '#ff8a80' : '#e53935') + '" stroke-width=".6"/>';
+      } else if (p === G.last) {
+        s += '<circle cx="' + X(c) + '" cy="' + Y(r) + '" r="1.6" fill="none" stroke="' + (col === 1 ? '#fff' : '#333') + '" stroke-width=".55"/>';
+      }
+    }
+    G.gone.forEach(function (g) {
+      var gr = Math.floor(g.p / size), gc = g.p % size;
+      if (gr < v.r0 || gr > v.r1 || gc < v.c0 || gc > v.c1) return;
+      s += '<circle class="stone fade" cx="' + X(gc) + '" cy="' + Y(gr) + '" r="' + (U * .47) + '" fill="url(#g' + (g.c === 1 ? 'B' : 'W') + ')"/>';
+    });
+    if (G.hintP >= 0) {
+      var hr = Math.floor(G.hintP / size), hc = G.hintP % size;
+      s += '<circle cx="' + X(hc) + '" cy="' + Y(hr) + '" r="4" fill="rgba(255,201,60,.35)" stroke="#ff9800" stroke-width=".7"><animate attributeName="r" values="3;5;3" dur="1.1s" repeatCount="indefinite"/></circle>';
+    }
+    s += '<circle id="ghost" class="ghost" r="' + (U * .47) + '" cx="-50" cy="-50" fill="url(#gB)"/></svg>';
+    wrap.innerHTML = s;
+    G.gone = []; G.fresh = -1;
+    var svg = $('#board');
+    function pointAt(e) {
+      var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      var loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+      var cc = Math.round((loc.x - PAD) / U) + v.c0, rr = Math.round((loc.y - PAD) / U) + v.r0;
+      if (rr < v.r0 || rr > v.r1 || cc < v.c0 || cc > v.c1) return -1;
+      if (Math.abs(loc.x - X(cc)) > U * .5 || Math.abs(loc.y - Y(rr)) > U * .5) return -1;
+      return rr * size + cc;
+    }
+    svg.addEventListener('click', function (e) { var p = pointAt(e); if (p >= 0) onPoint(p); });
+    svg.addEventListener('mousemove', function (e) {
+      var p = pointAt(e), gh = $('#ghost');
+      if (p < 0 || G.state !== 'play' || G.pos.cells[p]) { gh.setAttribute('cx', -50); return; }
+      gh.setAttribute('cx', X(p % size)); gh.setAttribute('cy', Y(Math.floor(p / size)));
+    });
+    svg.addEventListener('mouseleave', function () { var gh = $('#ghost'); if (gh) gh.setAttribute('cx', -50); });
+  }
+
+  function applyPos(child, p, color) {
+    var prev = G.pos;
+    G.pos = child;
+    G.depth = G.depth === undefined ? undefined : G.depth - 1;
+    G.last = p;
+    G.fresh = p;
+    G.gone = (child.captured || []).map(function (q) { return { p: q, c: prev.cells[q] }; });
+    if (p >= 0) sfx('stone');
+    if (G.gone.length) setTimeout(function () { sfx('capture'); }, 120);
+  }
+
+  function onPoint(p) {
+    if (!G || G.state !== 'play') return;
+    var ctx = G.ctx, solver = G.solver;
+    if (G.pos.cells[p]) { say(t('occupied'), 'think'); return; }
+    if (!ctx.regionSet[p]) { sfx('tap'); say(t('farAway'), 'think'); return; }
+    var quick = GC.play(G.pos, p, 1);
+    if (!quick) { sfx('tap'); say(t('illegal'), 'think'); return; }
+    var before = { pos: G.pos, depth: G.depth, last: G.last };
+    G.hist.push(before);
+    G.hintP = -1;
+    applyPos(quick, p, 1);
+    G.state = 'busy';
+    drawBoard(); drawControls();
+    G.timer = setTimeout(function () { evaluateKid(before, p); }, 30);
+  }
+
+  function evaluateKid(before, p) {
+    var solver = G.solver;
+    var res = solver.kidMove(before.pos, p, before.depth);
+    if (res.correct) {
+      if (solver.isSolved(G.pos, G.depth)) { G.state = 'play'; return win(); }
+      sfx('good');
+      say(pick(t('good')), 'happy');
+      G.timer = setTimeout(function () { whiteReply(null); G.state = 'play'; drawBoard(); drawControls(); }, 500);
+    } else {
+      G.mistakes++;
+      save.streak = 0; persist(); updateTop();
+      drawControls();
+      var prefer = {};
+      solver.kidWinningMoves(before.pos, before.depth, true).forEach(function (q) { prefer[q] = 1; });
+      G.timer = setTimeout(function () {
+        whiteReply(prefer);
+        sfx('wrong');
+        G.state = 'wrong';
+        say(t('wrong_' + G.prob.goal), 'sad');
+        drawBoard(); drawControls();
+      }, 500);
+    }
+  }
+
+  function whiteReply(prefer) {
+    var m = G.solver.chooseReply(G.pos, G.depth, prefer);
+    if (m < 0) {
+      G.pos = GC.passPos(G.pos); G.depth = G.depth === undefined ? undefined : G.depth - 1; G.last = -1;
+      say(t('whitePass'), 'happy');
+      return;
+    }
+    applyPos(GC.play(G.pos, m, 2), m, 2);
+  }
+
+  function restore(h) { G.pos = h.pos; G.depth = h.depth; G.last = h.last; G.hintP = -1; }
+  function retry() { if (!G.hist.length) return; restore(G.hist.pop()); G.state = 'play'; sfx('tap'); say(t('intro_' + G.prob.goal), ''); drawBoard(); drawControls(); }
+  function undo() { if (G.state !== 'play' || !G.hist.length) return; restore(G.hist.pop()); sfx('tap'); drawBoard(); drawControls(); }
+  function resetBoard() { if (G.state !== 'play') return; G.hist = []; restore({ pos: G.ctx.start, depth: G.ctx.plies, last: -1 }); sfx('tap'); say(t('intro_' + G.prob.goal), ''); drawBoard(); drawControls(); }
+
+  function doHint() {
+    if (G.state === 'wrong') { restore(G.hist.pop()); G.state = 'play'; }
+    if (G.state !== 'play') return;
+    var h = G.solver.hintMove(G.pos, G.depth);
+    if (h < 0) { resetBoard(); h = G.solver.hintMove(G.pos, G.depth); }
+    G.hint = true; G.hintP = h;
+    say((L(G.prob.tip) ? L(G.prob.tip) + ' ' : '') + t('hintSay'), 'think');
+    drawBoard(); drawControls();
+  }
+
+  function showAnswer() {
+    if (G.state === 'busy' || G.state === 'demo' || G.state === 'solved') return;
+    G.saw = true;
+    G.hist = [];
+    restore({ pos: G.ctx.start, depth: G.ctx.plies, last: -1 });
+    var sol = G.solver.solutionLine(G.ctx.start, G.ctx.plies);
+    G.state = 'demo';
+    say(t('answerStart') + (L(G.prob.tip) ? ' ' + L(G.prob.tip) : ''), 'think');
+    drawBoard(); drawControls();
+    var i = 0;
+    function step() {
+      if (!G || G.state !== 'demo') return;
+      if (i >= sol.line.length) {
+        G.timer = setTimeout(function () {
+          if (!G) return;
+          restore({ pos: G.ctx.start, depth: G.ctx.plies, last: -1 });
+          G.state = 'play'; say(t('answerDone'), 'happy'); drawBoard(); drawControls();
+        }, 1500);
+        return;
+      }
+      var m = sol.line[i++];
+      if (m.p < 0) { G.pos = GC.passPos(G.pos); G.last = -1; }
+      else applyPos(GC.play(G.pos, m.p, m.color), m.p, m.color);
+      drawBoard();
+      G.timer = setTimeout(step, 900);
+    }
+    G.timer = setTimeout(step, 700);
+  }
+
+  function win() {
+    G.state = 'solved';
+    var p = G.prob, stars = maxStarsNow(), prev = save.stars[p.id] || 0, coins = 0, lines = [];
+    if (stars > prev) { coins += (stars - prev) * 5 + (prev === 0 ? 5 : 0); save.stars[p.id] = stars; } else coins += 1;
+    var firstTry = G.mistakes === 0 && !G.hint && !G.saw;
+    if (firstTry) {
+      save.streak++; save.bestStreak = Math.max(save.bestStreak, save.streak);
+      if (save.streak % 5 === 0) { coins += 10; lines.push(t('streakBonus', { n: save.streak, c: 10 })); }
+      else if (save.streak === 3) { coins += 5; lines.push(t('streakBonus', { n: 3, c: 5 })); }
+    } else save.streak = 0;
+    var dl = daily(); dl.count++;
+    if (dl.count >= DAILY_GOAL && !dl.claimed) { dl.claimed = true; save.dailyDone++; coins += 20; lines.push(t('chestOpen', { n: 20 })); }
+    save.coins += coins; save.coinsEarned += coins;
+    var nb = checkBadges();
+    persist(); updateTop();
+    sfx('win'); confetti();
+    setTimeout(function () { sfx('coin'); }, 700);
+    say(pick(t('win')), 'happy');
+    drawControls();
+    var lv = LEVELS[G.li], levelDone = levelSolved(G.li) === lv.problems.length && prev === 0;
+    modal('<div style="font-size:64px">' + mascotE() + '</div><h2>' + pick(t('win')) + '</h2>' +
+      '<div class="win-stars">' +
+      [0, 1, 2].map(function (i) { return '<span class="' + (i < stars ? 's-on' : 's-off') + '">⭐</span>'; }).join('') + '</div>' +
+      (firstTry ? '<div class="reward-line">🎯 ' + t('firstTry') + '</div>' : '') +
+      '<div class="reward-line">' + t('coinsGot', { n: coins }) + '</div>' +
+      lines.map(function (l) { return '<div class="reward-line">' + l + '</div>'; }).join('') +
+      (levelDone ? '<div class="reward-line">🏁 ' + L(lv.name) + ' ' + t('levelDone') + '</div>' : '') +
+      nb.map(function (b) { return '<div class="reward-line">' + t('newBadge') + b.ic + ' ' + (save.lang === 'zh' ? b.zh : b.en) + '</div>'; }).join('') +
+      '<div class="modal-actions"><button class="btn gray" id="mAgain">' + t('again') + '</button><button class="btn mint big" id="mNext">' + t('next') + '</button></div>');
+    $('#mAgain').onclick = function () { closeModal(); startProblem(G.li, G.pi); };
+    $('#mNext').onclick = function () {
+      closeModal();
+      var idx = -1; ALL.forEach(function (x, i) { if (x.li === G.li && x.pi === G.pi) idx = i; });
+      var n = ALL[idx + 1];
+      if (n && levelUnlocked(n.li)) startProblem(n.li, n.pi); else go('map');
+    };
+  }
+
+  /* ================= wiring ================= */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) {
+    b.onclick = function () { sfx('tap'); go(b.getAttribute('data-go')); };
+  });
+  $('#langBtn').onclick = function () {
+    save.lang = save.lang === 'zh' ? 'en' : 'zh'; persist();
+    if (current === 'play' && G) { G.msg = t('intro_' + G.prob.goal); updateTop(); renderPlay(); } else go(current === 'level' ? 'map' : current);
+  };
+  $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
+  window.GoKids = { start: startProblem, go: go, save: function () { return save; } };
+  go('home');
+})();

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>小棋童闯关 · Go Kids Quest</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="wood">
+  <div id="app">
+    <header id="topbar">
+      <button class="logo" data-go="home" title="Home">🏯 <span id="appName">小棋童闯关</span></button>
+      <div class="stats">
+        <span class="stat" id="statRank" title="rank"></span>
+        <span class="stat" title="stars">⭐ <b id="statStars">0</b></span>
+        <span class="stat" title="coins">🪙 <b id="statCoins">0</b></span>
+        <span class="stat" title="streak">🔥 <b id="statStreak">0</b></span>
+      </div>
+      <nav class="nav">
+        <button data-go="map" title="Levels">🗺️</button>
+        <button data-go="badges" title="Badges">🏆</button>
+        <button data-go="shop" title="Shop">🛒</button>
+        <button data-go="settings" title="Settings">⚙️</button>
+        <button id="langBtn" title="Language">EN</button>
+      </nav>
+    </header>
+    <main id="screen"></main>
+  </div>
+  <div id="modal" class="hidden"><div class="modal-card" id="modalCard"></div></div>
+  <div id="toast" class="hidden"></div>
+  <canvas id="confetti"></canvas>
+  <script src="go.js"></script>
+  <script src="problems.js"></script>
+  <script src="problems2.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
