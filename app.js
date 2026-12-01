@@ -84,7 +84,16 @@
       repBranched: '⚔️ 已从第 {n} 手重新开战！', repWinReview: '🔍 立刻复盘',
       homeResumeVs: '▶️ 继续对局 (第 {n} 手)', homeSavedBtn: '📜 我的棋谱 ({n})',
       ephemeralWarn: '⚠️ 检测到无痕模式或应用内浏览器，关闭页面后浏览器会清空进度！请改用普通 Chrome/Safari 打开，或在⚙️设置中导出备份。',
-      storageDetail: '已存：{s} 题 · {j} 定式 · {g} 盘棋谱'
+      storageDetail: '已存：{s} 题 · {j} 定式 · {g} 盘棋谱 · {f} 存疑',
+      flagBook: '存疑题目', flagBtn: '🚩 存疑', flagOn: '🚩 已标记',
+      flagModalTitle: '🚩 标记存疑题目', flagModalSub: '标记后可在顶部 🚩 存疑题目 集中研究，也可复制清单给我修正！',
+      flagReasonLbl: '哪里有问题？（可选）',
+      flagR_wrong_ans: '❌ 答案有误', flagR_multi_ans: '🔀 有其他正解', flagR_odd_reply: '🤖 白棋应对怪', flagR_confusing: '❓ 没看懂',
+      flagNotePh: '写下你的疑问或试过的走法（可选），例如：黑下角上似乎也能活…',
+      flagSave: '🚩 保存标记', flagRemove: '🗑️ 取消标记', flagSavedToast: '🚩 已加入存疑题目！', flagRemovedToast: '已取消存疑标记',
+      flagEmpty: '还没有标记的存疑题目哦～\n做题或练定式时觉得答案有问题，点右上角「🚩 存疑」即可收藏到这里慢慢研究！',
+      flagStudySeq: '🚀 逐题研究', flagCopyList: '📋 复制存疑清单', flagCopied: '✅ 已复制存疑清单！可直接保存或发给我修复。',
+      flagOpen: '🔍 打开研究', flagEdit: '✏️ 笔记', flagReviewTag: '🚩 存疑研究', flagRoundDone: '✅ 存疑题目这一轮看完啦！'
     },
     en: {
       appName: 'Go Kids Quest', start: 'Start!', cont: 'Continue', rand: 'Random Drill', map: 'Level Map', badges: 'My Badges', shop: 'Treasure Shop', settings: 'Parent Settings',
@@ -163,7 +172,16 @@
       repBranched: '⚔️ Playing on from move {n}!', repWinReview: '🔍 Review Game',
       homeResumeVs: '▶️ Resume Game (Move {n})', homeSavedBtn: '📜 Saved Games ({n})',
       ephemeralWarn: '⚠️ Private/Incognito or In-App browser detected — closing this window will clear saved data! Open in a regular Chrome/Safari window, or export a backup in Settings.',
-      storageDetail: 'Saved: {s} puzzles · {j} joseki · {g} games'
+      storageDetail: 'Saved: {s} puzzles · {j} joseki · {g} games · {f} flagged',
+      flagBook: 'Flagged', flagBtn: '🚩 Flag', flagOn: '🚩 Flagged',
+      flagModalTitle: '🚩 Flag Questionable Problem', flagModalSub: 'Flagged items appear under 🚩 Flagged so you can study them later (or copy the list to fix them).',
+      flagReasonLbl: 'What seems wrong? (optional)',
+      flagR_wrong_ans: '❌ Wrong answer', flagR_multi_ans: '🔀 Another solution works', flagR_odd_reply: '🤖 Odd computer reply', flagR_confusing: '❓ Confusing',
+      flagNotePh: 'Add a quick note (optional), e.g., Black at B2 also seems to live…',
+      flagSave: '🚩 Save Flag', flagRemove: '🗑️ Unflag', flagSavedToast: '🚩 Added to Flagged list!', flagRemovedToast: 'Removed flag',
+      flagEmpty: 'No flagged questions yet.\nIf any puzzle or joseki answer looks questionable, tap "🚩 Flag" at the top right to save it here for later study!',
+      flagStudySeq: '🚀 Study in order', flagCopyList: '📋 Copy Flagged List', flagCopied: '✅ Flagged list copied to clipboard!',
+      flagOpen: '🔍 Open', flagEdit: '✏️ Note', flagReviewTag: '🚩 Flagged Study', flagRoundDone: '✅ Finished reviewing flagged questions!'
     }
   };
   function t(k, v) {
@@ -178,7 +196,7 @@
   var SAVE_KEY = 'goKidsQuest.v1';
   var DEFAULT = { lang: 'zh', sound: true, stars: {}, josekiStars: {}, coins: 0, coinsEarned: 0, streak: 0, bestStreak: 0, badges: {},
     owned: { mascot: ['panda'], theme: ['wood'] }, mascot: 'panda', theme: 'wood', daily: { date: '', count: 0, claimed: false }, dailyDone: 0, unlockAll: false, bought: 0,
-    wrongBook: {}, autoStar: true, wrongConquered: 0, vsStats: { played: 0, won: 0, byLevel: {} }, savedGames: [], updatedAt: 0 };
+    wrongBook: {}, autoStar: true, wrongConquered: 0, vsStats: { played: 0, won: 0, byLevel: {} }, savedGames: [], flagged: {}, updatedAt: 0 };
   function normalizeSave(s) {
     var d = JSON.parse(JSON.stringify(DEFAULT));
     if (s && typeof s === 'object') Object.keys(s).forEach(function (k) { if (s[k] !== undefined) d[k] = s[k]; });
@@ -195,12 +213,14 @@
     if (!d.vsStats || typeof d.vsStats !== 'object') d.vsStats = { played: 0, won: 0, byLevel: {} };
     if (!d.vsStats.byLevel || typeof d.vsStats.byLevel !== 'object') d.vsStats.byLevel = {};
     if (!Array.isArray(d.savedGames)) d.savedGames = [];
+    if (!d.flagged || typeof d.flagged !== 'object') d.flagged = {};
     return d;
   }
   function hasProgress(s) {
     if (!s) return false;
     return (s.coinsEarned > 0) || (s.stars && Object.keys(s.stars).length > 0) || (s.josekiStars && Object.keys(s.josekiStars).length > 0) ||
-      (s.wrongBook && Object.keys(s.wrongBook).length > 0) || (Array.isArray(s.savedGames) && s.savedGames.length > 0);
+      (s.wrongBook && Object.keys(s.wrongBook).length > 0) || (Array.isArray(s.savedGames) && s.savedGames.length > 0) ||
+      (s.flagged && Object.keys(s.flagged).length > 0);
   }
   var lsOk = (function () {
     try {
@@ -305,8 +325,98 @@
     { id: 'life', emoji: '📕', zh: '死活专项 · 入门到5级', en: 'Life & Death · 10–5 kyu', dzh: '角部/边上一步、三步、扑杀与五步以上深度计算', den: 'Corner & side killing, living, throw-ins, 5+ move reading' }
   ];
   function bookOf(lv) { return lv.book || 'grade'; }
-  var ALL = [], BY_ID = {};
+  var ALL = [], BY_ID = {}, JOSEKI_BY_ID = {};
   LEVELS.forEach(function (lv, li) { lv.problems.forEach(function (p, pi) { var it = { li: li, pi: pi, p: p }; ALL.push(it); BY_ID[p.id] = it; }); });
+  JOSEKI.forEach(function (j, ji) { JOSEKI_BY_ID[j.id] = { ji: ji, j: j }; });
+  function flagKey(kind, id) { return kind === 'joseki' ? ('joseki:' + id) : id; }
+  function getFlag(kind, id) { return (save.flagged && save.flagged[flagKey(kind, id)]) || null; }
+  function isFlagged(kind, id) { return !!getFlag(kind, id); }
+  function setFlag(kind, id, reason, note) {
+    if (!save.flagged || typeof save.flagged !== 'object') save.flagged = {};
+    var k = flagKey(kind, id), prev = save.flagged[k];
+    save.flagged[k] = {
+      kind: kind, id: id, reason: reason || '', note: (note || '').trim(),
+      at: Date.now(), date: prev && prev.date ? prev.date : nowStamp()
+    };
+    persist(); updateTop();
+  }
+  function removeFlag(key) {
+    if (!save.flagged || !save.flagged[key]) return;
+    delete save.flagged[key];
+    persist(); updateTop();
+  }
+  function flaggedItems() {
+    var map = save.flagged || {}, out = [];
+    Object.keys(map).forEach(function (k) {
+      var info = map[k]; if (!info) return;
+      if (info.kind === 'joseki') {
+        var jr = JOSEKI_BY_ID[info.id];
+        if (jr) out.push({ key: k, kind: 'joseki', id: info.id, info: info, jref: jr });
+      } else {
+        var pr = BY_ID[info.id || k];
+        if (pr) out.push({ key: k, kind: 'prob', id: info.id || k, info: info, ref: pr });
+      }
+    });
+    out.sort(function (a, b) { return (b.info.at || 0) - (a.info.at || 0); });
+    return out;
+  }
+  function flagCount() { return flaggedItems().length; }
+  function openFlagModal(kind, id, label, onChanged) {
+    var cur = getFlag(kind, id);
+    var selReason = cur ? (cur.reason || '') : '';
+    var reasons = ['wrong_ans', 'multi_ans', 'odd_reply', 'confusing'];
+    modal('<h2>' + t('flagModalTitle') + '</h2>' +
+      '<div style="margin:6px 0"><span class="flag-id">' + id + '</span> <span style="font-size:14px;font-weight:800">' + label.replace(/</g, '&lt;') + '</span></div>' +
+      '<p style="font-size:13px;color:#6b5a52;margin:6px 0">' + t('flagModalSub') + '</p>' +
+      '<div style="font-size:13px;font-weight:800;margin-top:8px">' + t('flagReasonLbl') + '</div>' +
+      '<div class="flag-reasons">' + reasons.map(function (r) {
+        return '<button type="button" class="flag-rpill ' + (selReason === r ? 'on' : '') + '" data-fr="' + r + '">' + t('flagR_' + r) + '</button>';
+      }).join('') + '</div>' +
+      '<textarea id="flagNoteIn" class="note-box" placeholder="' + t('flagNotePh') + '"></textarea>' +
+      '<div class="modal-actions">' +
+        (cur ? '<button class="btn gray" id="mFlagRem">' + t('flagRemove') + '</button>' : '') +
+        '<button class="btn gray" id="mFlagCancel">' + t('close') + '</button>' +
+        '<button class="btn mint" id="mFlagSave">' + t('flagSave') + '</button>' +
+      '</div>');
+    var ni = $('#flagNoteIn'); ni.value = cur ? (cur.note || '') : '';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-fr]'), function (el) {
+      el.onclick = function () {
+        var r = el.getAttribute('data-fr');
+        selReason = (selReason === r) ? '' : r;
+        Array.prototype.forEach.call(document.querySelectorAll('[data-fr]'), function (b) {
+          b.classList.toggle('on', b.getAttribute('data-fr') === selReason);
+        });
+      };
+    });
+    $('#mFlagCancel').onclick = closeModal;
+    var rm = $('#mFlagRem');
+    if (rm) rm.onclick = function () {
+      sfx('tap'); removeFlag(flagKey(kind, id)); closeModal(); toast(t('flagRemovedToast'));
+      if (onChanged) onChanged();
+    };
+    $('#mFlagSave').onclick = function () {
+      sfx('good'); setFlag(kind, id, selReason, ni.value); closeModal(); toast(t('flagSavedToast'));
+      if (onChanged) onChanged();
+    };
+  }
+  function formatFlaggedReport() {
+    var items = flaggedItems();
+    return items.map(function (it, i) {
+      var title, loc;
+      if (it.kind === 'joseki') {
+        var tr = JTIERS.filter(function (x) { return x.id === it.jref.j.tier; })[0];
+        loc = (tr ? L(tr) : 'Joseki');
+        title = L(it.jref.j.name);
+      } else {
+        var lv = LEVELS[it.ref.li];
+        loc = L(lv.rank) + ' ' + L(lv.name) + ' #' + (it.ref.pi + 1);
+        title = L(it.ref.p.title);
+      }
+      var rTxt = it.info.reason ? (' [' + t('flagR_' + it.info.reason) + ']') : '';
+      var nTxt = it.info.note ? (' — ' + it.info.note) : '';
+      return (i + 1) + '. [' + it.id + '] ' + loc + ' · ' + title + rTxt + nTxt;
+    }).join('\n');
+  }
   function isStarred(id) { return !!save.wrongBook[id]; }
   function wrongItems(filter) {
     var ids = Object.keys(save.wrongBook).filter(function (id) { return !!BY_ID[id]; });
@@ -509,6 +619,12 @@
       wb.textContent = wc;
       wb.classList.toggle('hidden', wc === 0);
     }
+    var fb = $('#flagBadge');
+    if (fb) {
+      var fc = flagCount();
+      fb.textContent = fc;
+      fb.classList.toggle('hidden', fc === 0);
+    }
     document.body.setAttribute('data-theme', save.theme);
     document.documentElement.lang = save.lang === 'zh' ? 'zh' : 'en';
     updateStorageWarn();
@@ -536,6 +652,7 @@
     else if (name === 'vsgame') renderVsGame();
     else if (name === 'vsreplay') renderVsReplay();
     else if (name === 'wrong') renderWrong();
+    else if (name === 'flagged') renderFlagged();
     else if (name === 'level') renderLevel(arg);
     else if (name === 'badges') renderBadges();
     else if (name === 'shop') renderShop();
@@ -560,7 +677,7 @@
   function renderHome() {
     var s = totalStars(), r = rankOf(s), nr = nextRank(s), dl = daily();
     var pct = nr ? Math.round((s - r.min) / (nr.min - r.min) * 100) : 100;
-    var unf = latestUnfinishedGame(), sgCnt = (save.savedGames || []).length;
+    var unf = latestUnfinishedGame(), sgCnt = (save.savedGames || []).length, flCnt = flagCount();
     screen.innerHTML =
       '<div class="home">' +
       '<div class="card hero"><div class="mascot-big">' + mascotE() + '</div><h1>' + t('appName') + '</h1><p>' + t('hello') + '</p>' +
@@ -572,7 +689,8 @@
       (unf ? '<button class="btn big sun" id="bResumeVs">' + t('homeResumeVs', { n: unf.moves.length }) + '</button>' : '') +
       (sgCnt ? '<button class="btn big gray" id="bSavedGames">' + t('homeSavedBtn', { n: sgCnt }) + '</button>' : '') +
       '<button class="btn big sky" id="bRand">🎲 ' + t('rand') + '</button>' +
-      '<button class="btn big sun" id="bWrong">📝 ' + t('wrongBook') + (wrongCount() ? ' (' + wrongCount() + ')' : '') + '</button></div></div>' +
+      '<button class="btn big sun" id="bWrong">📝 ' + t('wrongBook') + (wrongCount() ? ' (' + wrongCount() + ')' : '') + '</button>' +
+      (flCnt ? '<button class="btn big gray" id="bFlagged">🚩 ' + t('flagBook') + ' (' + flCnt + ')</button>' : '') + '</div></div>' +
       '<div class="side-cards">' +
       '<div class="card rank-card"><div class="rank-row"><div class="rank-icon">' + r.icon + '</div><div style="flex:1"><h3>' + L(r) + '</h3>' +
       '<div>' + (nr ? t('nextRank', { n: nr.min - s, name: L(nr) }) : t('maxRank')) + '</div><div class="progress"><div style="width:' + pct + '%"></div></div></div></div></div>' +
@@ -589,6 +707,7 @@
     var bsg = $('#bSavedGames'); if (bsg) bsg.onclick = function () { sfx('tap'); go('vsai'); };
     $('#bRand').onclick = function () { sfx('tap'); startRandom(null); };
     $('#bWrong').onclick = function () { sfx('tap'); go('wrong'); };
+    var bfl = $('#bFlagged'); if (bfl) bfl.onclick = function () { sfx('tap'); go('flagged'); };
   }
 
   function startRandom(bookId) {
@@ -649,7 +768,9 @@
       '<span class="pill">⭐ ' + levelStars(li) + ' / ' + lv.problems.length * 3 + '</span></div>' +
       '<div class="tiles">' + lv.problems.map(function (p, pi) {
         var st = save.stars[p.id] || 0;
-        return '<div class="tile ' + (st ? 'done' : '') + '" data-pi="' + pi + '">' + (isStarred(p.id) ? '<span class="pin" title="Wrong Book">⭐</span>' : '') +
+        return '<div class="tile ' + (st ? 'done' : '') + '" data-pi="' + pi + '">' +
+          (isFlagged('prob', p.id) ? '<span class="pin-l" title="Flagged">🚩</span>' : '') +
+          (isStarred(p.id) ? '<span class="pin" title="Wrong Book">⭐</span>' : '') +
           '<div class="num">' + (pi + 1) + '</div><div class="cat">' + CAT_ICON[p.cat] + ' ' + t('cat_' + p.cat) + '</div>' +
           '<div class="ttl">' + L(p.title) + '</div><div class="st">' + starStr(st) + '</div></div>';
       }).join('') + '</div>';
@@ -660,11 +781,11 @@
   }
 
   var wrongFilter = 'all';
-  function startWrongReview(ids, idx) {
+  function startWrongReview(ids, idx, from) {
     if (!ids.length) return;
     var ref = BY_ID[ids[idx]];
     if (!ref) return;
-    startProblem(ref.li, ref.pi, { list: ids.slice(), idx: idx });
+    startProblem(ref.li, ref.pi, { list: ids.slice(), idx: idx, from: from || 'wrong' });
   }
 
   function renderWrong() {
@@ -714,6 +835,79 @@
     });
   }
 
+  function renderFlagged() {
+    var items = flaggedItems();
+    var head = '<div class="header-row"><h2>🚩 ' + t('flagBook') + '</h2><span class="pill red">' + t('wCount', { n: items.length }) + '</span></div>';
+    if (!items.length) {
+      screen.innerHTML = head + '<div class="card empty-box"><div class="ic">🚩</div><p>' + t('flagEmpty').replace(/\n/g, '<br>') + '</p><button class="btn big mint" id="fGoMap">' + t('wGoMap') + '</button></div>';
+      $('#fGoMap').onclick = function () { sfx('tap'); go('map'); };
+      return;
+    }
+    var probIds = items.filter(function (it) { return it.kind === 'prob'; }).map(function (it) { return it.id; });
+    var bar = '<div class="wrong-bar">' +
+      (probIds.length ? '<button class="btn mint" id="fStudySeq">' + t('flagStudySeq') + ' (' + probIds.length + ')</button>' : '') +
+      '<button class="btn sky" id="fCopyRep">' + t('flagCopyList') + '</button></div>';
+    var cards = '<div class="sg-list">' + items.map(function (it, idx) {
+      var loc, ttl;
+      if (it.kind === 'joseki') {
+        var tr = JTIERS.filter(function (x) { return x.id === it.jref.j.tier; })[0];
+        loc = '📐 ' + (tr ? (tr.emoji + ' ' + L(tr)) : t('josekiBtn'));
+        ttl = L(it.jref.j.name);
+      } else {
+        var lv = LEVELS[it.ref.li];
+        loc = lv.emoji + ' ' + L(lv.rank) + ' · ' + L(lv.name) + ' #' + (it.ref.pi + 1);
+        ttl = CAT_ICON[it.ref.p.cat] + ' ' + L(it.ref.p.title);
+      }
+      return '<div class="sg-card">' +
+        '<button class="wc-del" data-fdel="' + it.key + '" title="' + t('flagRemove') + '">✕</button>' +
+        '<div class="sg-top"><span class="flag-id">' + it.id + '</span><span>' + (it.info.date || '') + '</span></div>' +
+        '<div style="font-size:13px;color:#7a665d;font-weight:700">' + loc + '</div>' +
+        '<div class="sg-nm">' + ttl + '</div>' +
+        (it.info.reason ? '<div class="wc-meta"><span class="pill red">' + t('flagR_' + it.info.reason) + '</span></div>' : '') +
+        (it.info.note ? '<div class="flag-note">📝 ' + it.info.note.replace(/</g, '&lt;') + '</div>' : '') +
+        '<div class="sg-acts">' +
+          '<button class="btn small sky" data-fopen="' + idx + '">' + t('flagOpen') + '</button>' +
+          '<button class="btn small gray" data-fedit="' + idx + '">' + t('flagEdit') + '</button>' +
+        '</div></div>';
+    }).join('') + '</div>';
+    screen.innerHTML = head + bar + cards;
+    var fss = $('#fStudySeq');
+    if (fss) fss.onclick = function () { sfx('tap'); startWrongReview(probIds, 0, 'flagged'); };
+    $('#fCopyRep').onclick = function () {
+      sfx('tap');
+      var txt = formatFlaggedReport();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { toast(t('flagCopied')); }, function () { showCopyModal(txt, t('flagCopyList'), t('flagModalSub')); });
+      } else showCopyModal(txt, t('flagCopyList'), t('flagModalSub'));
+    };
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-fopen]'), function (el) {
+      el.onclick = function () {
+        var it = items[+el.getAttribute('data-fopen')];
+        if (!it) return;
+        sfx('tap');
+        if (it.kind === 'joseki') startJoseki(it.jref.ji, 1, 0, false);
+        else {
+          var pIdx = probIds.indexOf(it.id);
+          startWrongReview(probIds, pIdx >= 0 ? pIdx : 0, 'flagged');
+        }
+      };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-fedit]'), function (el) {
+      el.onclick = function () {
+        var it = items[+el.getAttribute('data-fedit')];
+        if (!it) return;
+        sfx('tap');
+        var lbl = it.kind === 'joseki' ? L(it.jref.j.name) : (L(LEVELS[it.ref.li].name) + ' · ' + L(it.ref.p.title));
+        openFlagModal(it.kind, it.id, lbl, renderFlagged);
+      };
+    });
+    Array.prototype.forEach.call(screen.querySelectorAll('[data-fdel]'), function (el) {
+      el.onclick = function () {
+        sfx('tap'); removeFlag(el.getAttribute('data-fdel')); toast(t('flagRemovedToast')); renderFlagged();
+      };
+    });
+  }
+
   function renderBadges() {
     var n = BADGES.filter(function (b) { return save.badges[b.id]; }).length;
     screen.innerHTML = '<div class="header-row"><h2>🏆 ' + t('badges') + '</h2><span class="pill">' + n + ' / ' + BADGES.length + '</span></div><div class="grid">' +
@@ -754,7 +948,7 @@
   function renderSettings() {
     var stBadge = !lsOk ? ('<span class="pill red">' + t('storageBadShort') + '</span>')
       : (ephemeralSuspect ? '<span class="pill red">' + t('storageBadShort') + '</span>' : '<span class="pill green">' + t('storageOk') + '</span>');
-    var stInfo = t('storageDetail', { s: solvedCount(), j: josekiSolvedCount(), g: (save.savedGames || []).length });
+    var stInfo = t('storageDetail', { s: solvedCount(), j: josekiSolvedCount(), g: (save.savedGames || []).length, f: flagCount() });
     screen.innerHTML = '<div class="card" style="max-width:640px;margin:0 auto"><h2>⚙️ ' + t('settings') + '</h2>' +
       '<div class="settings-row settings-stack"><span>' + t('storageStatus') + '</span><div>' + stBadge + '<div style="font-size:12px;color:#8a776e;margin-top:4px">' + stInfo + '</div></div></div>' +
       '<div class="settings-row"><span>' + t('lang') + '</span><span><button class="btn small sky" data-lang="zh">中文</button> <button class="btn small sky" data-lang="en">English</button></span></div>' +
@@ -810,8 +1004,8 @@
     };
   }
 
-  function showCopyModal(code) {
-    modal('<h2>' + t('copyCode') + '</h2><p style="font-size:15px;color:#6b5a52">' + t('codeModalCopy') + '</p>' +
+  function showCopyModal(code, title, sub) {
+    modal('<h2>' + (title || t('copyCode')) + '</h2><p style="font-size:15px;color:#6b5a52">' + (sub || t('codeModalCopy')) + '</p>' +
       '<textarea id="copyBox" class="backup-area" readonly></textarea>' +
       '<div class="modal-actions"><button class="btn mint" id="mCloseCopy">' + t('close') + '</button></div>');
     var bx = $('#copyBox'); bx.value = code; bx.focus(); bx.select();
@@ -855,6 +1049,13 @@
     b.className = 'star-btn' + (on ? ' on' : '');
     b.textContent = on ? t('starOn') : t('starAdd');
   }
+  function updateFlagBtn() {
+    var b = $('#bFlag');
+    if (!b || !G) return;
+    var on = isFlagged('prob', G.prob.id);
+    b.className = 'flag-btn' + (on ? ' on' : '');
+    b.textContent = on ? t('flagOn') : t('flagBtn');
+  }
 
   function autoMarkWrong() {
     if (!G || !save.autoStar || G.autoMarked) return;
@@ -875,13 +1076,14 @@
 
   function renderPlay() {
     var p = G.prob, lv = LEVELS[G.li];
+    var fromFlagged = G.review && G.review.from === 'flagged';
     var hdrTitle = G.review
-      ? (t('wReviewTag') + ' ' + (G.review.idx + 1) + ' / ' + G.review.list.length + ' · ' + L(p.title))
+      ? ((fromFlagged ? t('flagReviewTag') : t('wReviewTag')) + ' ' + (G.review.idx + 1) + ' / ' + G.review.list.length + ' · ' + L(p.title))
       : (lv.emoji + ' ' + L(lv.rank) + ' · ' + (G.pi + 1) + ' / ' + lv.problems.length + '  ' + L(p.title));
     screen.innerHTML =
       '<div class="header-row"><button class="btn small gray" id="bBack">' + t('back') + '</button>' +
       '<h2>' + hdrTitle + '</h2>' +
-      '<button class="star-btn" id="bStar"></button></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="star-btn" id="bStar"></button><button class="flag-btn" id="bFlag"></button></div></div>' +
       '<div class="play"><div class="board-wrap" id="boardWrap"></div>' +
       '<div class="panel">' +
       '<div class="card goal-card"><div class="goal">' + goalText(p) + '</div><div class="meta">' +
@@ -891,14 +1093,16 @@
       (save.stars[p.id] ? '<span class="pill green">' + starStr(save.stars[p.id]) + '</span>' : '') + '</div></div>' +
       '<div class="mascot-row"><div class="mascot" id="mascot">' + mascotE() + '</div><div class="bubble" id="bubble"></div></div>' +
       '<div class="controls" id="controls"></div>' +
-      '<div class="nav-row"><button class="btn small gray" id="bPrev">⬅️</button><button class="btn small gray" id="bMap">' + (G.review ? '📝 ' + t('wrongBook') : t('toMap')) + '</button><button class="btn small gray" id="bNext">➡️</button></div>' +
+      '<div class="nav-row"><button class="btn small gray" id="bPrev">⬅️</button><button class="btn small gray" id="bMap">' + (G.review ? (fromFlagged ? '🚩 ' + t('flagBook') : '📝 ' + t('wrongBook')) : t('toMap')) + '</button><button class="btn small gray" id="bNext">➡️</button></div>' +
       '</div></div>';
-    $('#bBack').onclick = function () { if (G.review) go('wrong'); else go('level', G.li); };
-    $('#bMap').onclick = function () { if (G.review) go('wrong'); else go('map'); };
+    $('#bBack').onclick = function () { if (G.review) go(fromFlagged ? 'flagged' : 'wrong'); else go('level', G.li); };
+    $('#bMap').onclick = function () { if (G.review) go(fromFlagged ? 'flagged' : 'wrong'); else go('map'); };
     $('#bPrev').onclick = function () { navProblem(-1); };
     $('#bNext').onclick = function () { navProblem(1); };
     $('#bStar').onclick = function () { sfx('tap'); toggleStar(G.prob.id); updateStarBtn(); };
+    $('#bFlag').onclick = function () { sfx('tap'); openFlagModal('prob', G.prob.id, L(lv.rank) + ' ' + L(lv.name) + ' #' + (G.pi + 1) + ' · ' + L(p.title), updateFlagBtn); };
     updateStarBtn();
+    updateFlagBtn();
     drawBoard();
     say(G.msg, '');
     drawControls();
@@ -906,9 +1110,9 @@
 
   function navProblem(d) {
     if (G.review) {
-      var ni = G.review.idx + d;
-      if (ni >= 0 && ni < G.review.list.length) startWrongReview(G.review.list, ni);
-      else if (d > 0) { toast(t('wRoundDone')); go('wrong'); }
+      var ni = G.review.idx + d, from = G.review.from || 'wrong';
+      if (ni >= 0 && ni < G.review.list.length) startWrongReview(G.review.list, ni, from);
+      else if (d > 0) { toast(from === 'flagged' ? t('flagRoundDone') : t('wRoundDone')); go(from); }
       return;
     }
     var idx = -1;
@@ -1169,8 +1373,9 @@
     $('#mNext').onclick = function () {
       closeModal();
       if (G.review) {
-        if (G.review.idx + 1 < G.review.list.length) startWrongReview(G.review.list, G.review.idx + 1);
-        else { toast(t('wRoundDone')); go('wrong'); }
+        var rFrom = G.review.from || 'wrong';
+        if (G.review.idx + 1 < G.review.list.length) startWrongReview(G.review.list, G.review.idx + 1, rFrom);
+        else { toast(rFrom === 'flagged' ? t('flagRoundDone') : t('wRoundDone')); go(rFrom); }
         return;
       }
       var idx = -1; ALL.forEach(function (x, i) { if (x.li === G.li && x.pi === G.pi) idx = i; });
@@ -1937,7 +2142,7 @@
         var idx = JOSEKI.indexOf(j);
         var st = save.josekiStars[j.id] || 0;
         return '<div class="jos-card" data-ji="' + idx + '" style="border-top-color:' + tr.color[0] + '">' +
-          '<div class="jc-top"><span>' + t('jg_' + j.group) + '</span><span>' + t('jMoves', { n: j.moves.length }) + '</span></div>' +
+          '<div class="jc-top"><span>' + (isFlagged('joseki', j.id) ? '🚩 ' : '') + t('jg_' + j.group) + '</span><span>' + t('jMoves', { n: j.moves.length }) + '</span></div>' +
           '<div class="jc-nm">' + L(j.name) + '</div>' +
           '<div class="jc-ds">' + L(j.desc) + '</div>' +
           '<div class="jc-ft"><span>' + starStr(st) + '</span><span class="pill blue">' + t('jPractice') + '</span></div></div>';
@@ -2026,7 +2231,7 @@
     screen.innerHTML =
       '<div class="header-row"><button class="btn small gray" id="jBack">' + t('back') + '</button>' +
       '<h2>' + (tr ? tr.emoji + ' ' : '') + L(it.name) + '</h2>' +
-      '<span class="pill blue" id="jStepPill">' + t('jStep', { a: J.step, b: it.moves.length }) + '</span></div>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="pill blue" id="jStepPill">' + t('jStep', { a: J.step, b: it.moves.length }) + '</span><button class="flag-btn" id="jFlag"></button></div></div>' +
       '<div class="play"><div class="board-wrap" id="jBoardWrap"></div>' +
       '<div class="panel">' +
       '<div class="card goal-card"><div class="goal">' + L(it.desc) + '</div>' +
@@ -2046,6 +2251,14 @@
       '<div class="nav-row"><button class="btn small gray" id="jPrev">⬅️</button><button class="btn small gray" id="jList">📐 ' + t('josekiBtn') + '</button><button class="btn small gray" id="jNext">➡️</button></div>' +
       '</div></div>';
     $('#jBack').onclick = function () { sfx('tap'); go('joseki'); };
+    function updateJFlag() {
+      var b = $('#jFlag'); if (!b || !J) return;
+      var on = isFlagged('joseki', J.item.id);
+      b.className = 'flag-btn' + (on ? ' on' : '');
+      b.textContent = on ? t('flagOn') : t('flagBtn');
+    }
+    $('#jFlag').onclick = function () { sfx('tap'); openFlagModal('joseki', it.id, (tr ? L(tr) + ' · ' : '') + L(it.name), updateJFlag); };
+    updateJFlag();
     $('#jList').onclick = function () { sfx('tap'); go('joseki'); };
     $('#jPrev').onclick = function () { sfx('tap'); startJoseki((J.idx - 1 + JOSEKI.length) % JOSEKI.length, J.side, J.corner, J.mirror); };
     $('#jNext').onclick = function () { sfx('tap'); startJoseki((J.idx + 1) % JOSEKI.length, J.side, J.corner, J.mirror); };

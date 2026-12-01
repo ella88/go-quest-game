@@ -280,3 +280,14 @@ h1, h2, h3 { margin: .2em 0 .4em; }
 .rep-nav .btn { padding: 9px 4px; font-size: 16px; }
 .rep-slider { width: 100%; accent-color: var(--accent); margin: 6px 0 2px; cursor: pointer; }
 .note-box { width: 100%; min-height: 68px; border-radius: 14px; border: 2px solid #eadbd0; padding: 8px 10px; font-family: inherit; font-size: 14px; resize: vertical; color: var(--text); background: #fff; }
+
+/* ---------- flagged / questionable problems ---------- */
+.flag-btn { background: #fff; color: #7a665d; font-size: 15px; font-weight: 800; padding: 8px 14px; border-radius: 999px; box-shadow: 0 3px 0 rgba(0,0,0,.1); white-space: nowrap; transition: transform .08s; }
+.flag-btn.on { background: #ffe4e4; color: #c53030; box-shadow: 0 3px 0 #e5a5a5; }
+.flag-btn:active { transform: translateY(2px); }
+.tile .pin-l { position: absolute; top: 6px; left: 7px; font-size: 14px; }
+.flag-reasons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
+.flag-rpill { background: #f3ece7; color: var(--text); font-size: 13px; font-weight: 800; padding: 7px 12px; border-radius: 999px; border: 2px solid transparent; }
+.flag-rpill.on { background: #ffe4e4; color: #c53030; border-color: #e57373; }
+.flag-id { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: #f3ece7; color: #6b5a52; padding: 2px 7px; border-radius: 999px; font-weight: 800; }
+.flag-note { font-size: 13px; color: #6b5a52; background: #fff8ee; border-radius: 10px; padding: 6px 9px; white-space: pre-wrap; word-break: break-word; }
